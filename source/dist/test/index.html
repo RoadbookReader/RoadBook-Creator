@@ -1052,6 +1052,9 @@ body.dragNote .leaflet-tooltip{display:none}
 .mbtn.sm{padding:5px 9px;font-size:13px}
 
 .k .pim{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+
+.ns{display:inline-block;font-size:11px;font-weight:700;color:#8a4b00;background:#ffe9c7;border:1px solid #e0a84a;border-radius:10px;padding:0 7px;margin-left:6px;white-space:nowrap;vertical-align:middle;cursor:help}
+.xns{margin-top:10px;padding:8px 10px;border:1px solid #e0a84a;background:#fff3dc;border-radius:8px;font-size:12.5px;color:#6b4300}
 </style>
 </head>
 <body>
@@ -1059,7 +1062,7 @@ body.dragNote .leaflet-tooltip{display:none}
   <header>
     <div class="brand">
       <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="7" fill="#e39b2d"/><circle cx="20" cy="31" r="3.4" fill="#1b1a17"/><path d="M20 31 V18 L29 11" stroke="#1b1a17" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24.6 8.2 L32.6 8.2 L30.4 15.6 Z" fill="#1b1a17"/><path d="M20 18 L10 12" stroke="#1b1a17" stroke-width="2" fill="none"/></svg>
-      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261122.1941</small></div>
+      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261128.1649</small></div>
     </div>
     <input id="rbName" type="text" value="Mon roadbook" title="Nom du roadbook" aria-label="Nom du roadbook">
     <div class="tools">
@@ -1103,7 +1106,7 @@ body.dragNote .leaflet-tooltip{display:none}
             <button data-act="help">❓ Aide</button>
             <button data-act="manual">📖 Manuel d'utilisation</button>
           </div>
-          <div class="ver">Version v0.261122.1941 · VERSION DE TEST</div>
+          <div class="ver">Version v0.261128.1649 · VERSION DE TEST</div>
         </div>
       </div>
     </div>
@@ -6924,7 +6927,7 @@ function editNote(id, isNew) {
       <div class="fld" id="eDurF"><label for="eDur">Durée de neutralisation (min)</label><input id="eDur" type="number" min="0" value="${wp.dur || ''}"></div>
       <div class="fld" id="eWpSpF"><label for="eWpSp">Vitesse maxi (km/h, facultatif)</label><input id="eWpSp" type="number" min="1" value="${wp.speed || ''}"></div>
     </div>
-    <div id="eWdescF"><label class="chk"><input type="checkbox" id="eWdescOn"${wp.desc && !wp.descOff ? ' checked' : ''}> ${gpsOffT('Afficher une description quand ce waypoint est validé (dans le lecteur)', 'Show a description when this waypoint is validated (in the reader)')}</label>
+    <div id="eWdescF"><label class="chk"><input type="checkbox" id="eWdescOn"${wp.desc && !wp.descOff ? ' checked' : ''}> ${gpsOffT('Afficher une description quand ce waypoint est validé (dans le lecteur)', 'Show a description when this waypoint is validated (in the reader)')} ${nsTag()}</label>
       <div class="fld" id="eWdescT"><textarea id="eWdesc" rows="7" placeholder="${gpsOffT('Texte libre, sans limite : consigne, énigme, indice… À lire à l’arrêt.', 'Free text, no limit: instruction, riddle, clue… To read when stopped.')}">${esc(wp.desc || '')}</textarea></div></div>
     <div class="help">Rayons du tableau FIM proposés par défaut (ouverture vide = WP toujours visible ou jamais ouvert), modifiables selon le règlement de ton épreuve.</div>
     </div>
@@ -7456,20 +7459,33 @@ async function buildGPX(onProg, mode, opts) {
   o.push((withTrk ? '    </trkseg>\n  </trk>\n' : '') + '</gpx>\n');
   return o.join('\n');
 }
+const nsTag = () => `<span class="ns" title="${gpsOffT('Hors standard OpenRally GPX : lu seulement par ton lecteur de roadbook', 'Not standard OpenRally GPX: only read by your roadbook reader')}">⚠ ${gpsOffT('hors standard', 'non-standard')}</span>`;
 async function exportGPX() {
   if (!T || !S.notes.length) { toast('Génère d’abord le roadbook.', 'err'); return; }
   let pk = 0; try { pk = Math.round((await gzipB64(JSON.stringify(snapshot()))).length / 1024); } catch (e) { }
   const opt = (v, t, d, w, on) => `<label class="xopt${on ? ' on' : ''}"><input type="radio" name="xgpx" value="${v}"${on ? ' checked' : ''}><div><b>${t}</b><div class="xd">${d}</div>${w ? `<div class="xw">${w}</div>` : ''}</div></label>`;
   const rst = regLoad(), rall = regAll(rst), rlast = (() => { try { return localStorage.getItem('rbgen.regExp') || ''; } catch (_) { return ''; } })();
-  const rsel = `<div class="fld" style="margin-top:10px"><label for="xReg">Règlement particulier inclus</label><select id="xReg"><option value="">Aucun (le lecteur garde ses règles)</option>${rall.map(p => `<option value="${p.id}"${p.id === rlast ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>`;
+  const rsel = `<div class="fld" style="margin-top:10px"><label for="xReg">Règlement particulier inclus ${nsTag()}</label><select id="xReg"><option value="">Aucun (le lecteur garde ses règles)</option>${rall.map(p => `<option value="${p.id}"${p.id === rlast ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>`;
   const m = openModal('Exporter le GPX', `<div style="font-size:13px;color:#6b6558;margin-bottom:10px">Que veux-tu mettre dans le fichier ?</div>` +
     opt('proj', 'GPX Roadbook + Projet', 'Notes + waypoints + trace + projet. Pour le rouvrir plus tard dans l’éditeur et le modifier. Le lecteur ignore le projet.' + (pk ? ` Ajoute environ ${pk >= 1024 ? (pk / 1024).toFixed(1).replace('.', ',') + ' Mo' : pk + ' Ko'}.` : ''), '', false) +
     opt('full', 'GPX Roadbook complet', 'Notes + waypoints + trace. Pour ton lecteur et pour les pilotes. Fichier léger.', 'Aucune possibilité de reprendre et modifier le roadbook.', true) +
     opt('rb', 'GPX Mode Roadbook', 'Notes + waypoints, sans la trace.', '', false) +
     opt('trace', 'GPX Mode Trace', 'Trace + waypoints, sans les notes du roadbook. Très léger.', '', false) +
-    opt('orient', 'GPX Mode Orientation', 'Waypoints seulement.', '', false) + rsel,
+    opt('orient', 'GPX Mode Orientation', 'Waypoints seulement.', '', false) + rsel + '<div class="xns" id="xNs" style="display:none"></div>',
     [{ label: 'Annuler' }, { label: 'Exporter', cls: 'primary', onClick: mm => { const rid = (mm.querySelector('#xReg') || {}).value || ''; try { localStorage.setItem('rbgen.regExp', rid); } catch (_) { } runExport((mm.querySelector('input[name=xgpx]:checked') || {}).value || 'full', { reg: rall.find(p => p.id === rid) || null }); } }], { noEsc: false });
-  m.querySelectorAll('input[name=xgpx]').forEach(r => r.onchange = () => m.querySelectorAll('.xopt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)));
+  const nsDraw = () => {          // ce que le GPX contiendra et que seul ton lecteur sait lire (hors OpenRally GPX standard)
+    const mode = (m.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rid = (m.querySelector('#xReg') || {}).value || '', l = [];
+    if (mode === 'proj') l.push(gpsOffT('le projet (pour rouvrir le roadbook dans le générateur)', 'the project (to reopen the roadbook in the generator)'));
+    if (rid) l.push(gpsOffT('le règlement particulier « ' + esc((rall.find(p => p.id === rid) || {}).name || '') + ' »', 'the special regulations “' + esc((rall.find(p => p.id === rid) || {}).name || '') + '”'));
+    const nd = S.notes.filter(n => n.wp && n.wp.desc && n.wp.desc.trim() && !n.wp.descOff).length;
+    if (nd) l.push(gpsOffT(nd + ' description(s) de waypoint affichée(s) à la validation', nd + ' waypoint description(s) shown on validation'));
+    const b = m.querySelector('#xNs'); if (!b) return;
+    b.style.display = l.length ? '' : 'none';
+    b.innerHTML = l.length ? '⚠ ' + gpsOffT('<b>Hors standard OpenRally GPX</b> : ce fichier contient ' + l.join(', ') + '. Seul ton lecteur de roadbook sait le lire ; les autres applications l’ignorent.', '<b>Not standard OpenRally GPX</b>: this file contains ' + l.join(', ') + '. Only your roadbook reader can read it; other apps ignore it.') : '';
+  };
+  m.querySelectorAll('input[name=xgpx]').forEach(r => r.onchange = () => { m.querySelectorAll('.xopt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); nsDraw(); });
+  const xr = m.querySelector('#xReg'); if (xr) xr.onchange = nsDraw;
+  nsDraw();
 }
 async function runExport(mode, opts) {
   const m = openModal('Export GPX OpenRally', `<div id="pTxt">Dessin des tulipes…</div><div class="prog"><div id="pBar"></div></div>`, [], { noEsc: true });
@@ -8292,7 +8308,7 @@ function regDialog() {
     return `<div style="display:flex;gap:12px;flex-wrap:wrap"><div style="width:190px;flex:none"><div class="rgl">${list}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="mbtn sm" data-a="new">＋ Nouveau</button><button class="mbtn sm" data-a="dup">Dupliquer</button>${ro ? '' : '<button class="mbtn danger sm" data-a="del">Supprimer</button>'}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="mbtn sm" data-a="exp">📤 Exporter</button><button class="mbtn sm" data-a="imp">📥 Importer</button></div><input type="file" id="rgFile" accept=".json,application/json" style="display:none"></div><div style="flex:1;min-width:260px">${ed}</div></div>
 <style>.rgit{padding:7px 9px;border:1px solid #bdb5a5;border-radius:6px;margin-bottom:4px;cursor:pointer}.rgit.on{background:var(--sand);font-weight:700}.rgit small{color:#8a8478}.rgt{width:100%;border-collapse:collapse;font-size:13px}.rgt th{text-align:left;color:#8a8478;font-weight:600}.rgt td{border-top:1px solid #ddd5c5;padding:3px 4px}.rgt select,.rgt input{font:inherit;padding:3px}.rgsp{margin-top:10px;padding:8px 10px;border:1px solid #bdb5a5;border-radius:6px}</style>`;
   };
-  const m = openModal('Règlements particuliers', '<div id="rgB"></div>', [{ label: 'Fermer', cls: 'primary' }], { noEsc: false });
+  const m = openModal('Règlements particuliers', '<div style="font-size:12.5px;margin-bottom:8px">' + nsTag() + ' ' + gpsOffT('Le règlement particulier n’est lu que par ton lecteur de roadbook ; les autres applications l’ignorent.', 'The special regulations are only read by your roadbook reader; other apps ignore them.') + '</div><div id="rgB"></div>', [{ label: 'Fermer', cls: 'primary' }], { noEsc: false });
   m.classList.add('wide'); const B = m.querySelector('#rgB');
   const draw = () => {                                              // le tableau est reconstruit : on garde la position de défilement
     const sc = () => [m.querySelector('.mb'), B.querySelector('.rgtw')];
@@ -9055,7 +9071,7 @@ window.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; $('#dr
 })();
 
 // accès pour les tests automatisés
-window.__rb = { regDialog, regXml, regLoad, regAll, asOfferProject, trNote, noteView, svgToPNG, tulipSVG, pointAt, inv, tulipEditor, measureForNote, openMeasure, measureAtLL, bendList, bendAt, editNote, altDialog, view3D, cleanEle, timeSeries, timeAt, buildGPX, stagesDialog, stageList, addStage, marksDialog, markForm, pickTrack, parseGPX, cutAt, reverseCtrl, mergeFile, reduceDialog, snapDialog, cleanEnds, rebuildFromSegs, S, map, get T() { return T; }, get G() { return G; }, generate: runGenerate, buildGPX, loadText: (txt, name) => loadFile(new File([txt], name || 'test.gpx')), tulipSVG, openSettings, followRoad, ringCircle, dxy, allIGN, importOsm, noteView, addManualNote, notesSVG, renderAll, renderRadii, noteRadii };
+window.__rb = { exportGPX, setT: v => { T = v; }, regDialog, regXml, regLoad, regAll, asOfferProject, trNote, noteView, svgToPNG, tulipSVG, pointAt, inv, tulipEditor, measureForNote, openMeasure, measureAtLL, bendList, bendAt, editNote, altDialog, view3D, cleanEle, timeSeries, timeAt, buildGPX, stagesDialog, stageList, addStage, marksDialog, markForm, pickTrack, parseGPX, cutAt, reverseCtrl, mergeFile, reduceDialog, snapDialog, cleanEnds, rebuildFromSegs, S, map, get T() { return T; }, get G() { return G; }, generate: runGenerate, buildGPX, loadText: (txt, name) => loadFile(new File([txt], name || 'test.gpx')), tulipSVG, openSettings, followRoad, ringCircle, dxy, allIGN, importOsm, noteView, addManualNote, notesSVG, renderAll, renderRadii, noteRadii };
 I18N.onSet(() => { applyNoteLang(); if (S.notes && S.notes.length) { renderRoadbook(); save(); } });      // la langue des notes suit celle de l'interface
 })();
 

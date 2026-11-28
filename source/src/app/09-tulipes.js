@@ -799,7 +799,7 @@ function editNote(id, isNew) {
       <div class="fld" id="eDurF"><label for="eDur">Durée de neutralisation (min)</label><input id="eDur" type="number" min="0" value="${wp.dur || ''}"></div>
       <div class="fld" id="eWpSpF"><label for="eWpSp">Vitesse maxi (km/h, facultatif)</label><input id="eWpSp" type="number" min="1" value="${wp.speed || ''}"></div>
     </div>
-    <div id="eWdescF"><label class="chk"><input type="checkbox" id="eWdescOn"${wp.desc && !wp.descOff ? ' checked' : ''}> ${gpsOffT('Afficher une description quand ce waypoint est validé (dans le lecteur)', 'Show a description when this waypoint is validated (in the reader)')}</label>
+    <div id="eWdescF"><label class="chk"><input type="checkbox" id="eWdescOn"${wp.desc && !wp.descOff ? ' checked' : ''}> ${gpsOffT('Afficher une description quand ce waypoint est validé (dans le lecteur)', 'Show a description when this waypoint is validated (in the reader)')} ${nsTag()}</label>
       <div class="fld" id="eWdescT"><textarea id="eWdesc" rows="7" placeholder="${gpsOffT('Texte libre, sans limite : consigne, énigme, indice… À lire à l’arrêt.', 'Free text, no limit: instruction, riddle, clue… To read when stopped.')}">${esc(wp.desc || '')}</textarea></div></div>
     <div class="help">Rayons du tableau FIM proposés par défaut (ouverture vide = WP toujours visible ou jamais ouvert), modifiables selon le règlement de ton épreuve.</div>
     </div>

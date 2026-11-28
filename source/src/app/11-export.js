@@ -111,20 +111,33 @@ async function buildGPX(onProg, mode, opts) {
   o.push((withTrk ? '    </trkseg>\n  </trk>\n' : '') + '</gpx>\n');
   return o.join('\n');
 }
+const nsTag = () => `<span class="ns" title="${gpsOffT('Hors standard OpenRally GPX : lu seulement par ton lecteur de roadbook', 'Not standard OpenRally GPX: only read by your roadbook reader')}">⚠ ${gpsOffT('hors standard', 'non-standard')}</span>`;
 async function exportGPX() {
   if (!T || !S.notes.length) { toast('Génère d’abord le roadbook.', 'err'); return; }
   let pk = 0; try { pk = Math.round((await gzipB64(JSON.stringify(snapshot()))).length / 1024); } catch (e) { }
   const opt = (v, t, d, w, on) => `<label class="xopt${on ? ' on' : ''}"><input type="radio" name="xgpx" value="${v}"${on ? ' checked' : ''}><div><b>${t}</b><div class="xd">${d}</div>${w ? `<div class="xw">${w}</div>` : ''}</div></label>`;
   const rst = regLoad(), rall = regAll(rst), rlast = (() => { try { return localStorage.getItem('rbgen.regExp') || ''; } catch (_) { return ''; } })();
-  const rsel = `<div class="fld" style="margin-top:10px"><label for="xReg">Règlement particulier inclus</label><select id="xReg"><option value="">Aucun (le lecteur garde ses règles)</option>${rall.map(p => `<option value="${p.id}"${p.id === rlast ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>`;
+  const rsel = `<div class="fld" style="margin-top:10px"><label for="xReg">Règlement particulier inclus ${nsTag()}</label><select id="xReg"><option value="">Aucun (le lecteur garde ses règles)</option>${rall.map(p => `<option value="${p.id}"${p.id === rlast ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>`;
   const m = openModal('Exporter le GPX', `<div style="font-size:13px;color:#6b6558;margin-bottom:10px">Que veux-tu mettre dans le fichier ?</div>` +
     opt('proj', 'GPX Roadbook + Projet', 'Notes + waypoints + trace + projet. Pour le rouvrir plus tard dans l’éditeur et le modifier. Le lecteur ignore le projet.' + (pk ? ` Ajoute environ ${pk >= 1024 ? (pk / 1024).toFixed(1).replace('.', ',') + ' Mo' : pk + ' Ko'}.` : ''), '', false) +
     opt('full', 'GPX Roadbook complet', 'Notes + waypoints + trace. Pour ton lecteur et pour les pilotes. Fichier léger.', 'Aucune possibilité de reprendre et modifier le roadbook.', true) +
     opt('rb', 'GPX Mode Roadbook', 'Notes + waypoints, sans la trace.', '', false) +
     opt('trace', 'GPX Mode Trace', 'Trace + waypoints, sans les notes du roadbook. Très léger.', '', false) +
-    opt('orient', 'GPX Mode Orientation', 'Waypoints seulement.', '', false) + rsel,
+    opt('orient', 'GPX Mode Orientation', 'Waypoints seulement.', '', false) + rsel + '<div class="xns" id="xNs" style="display:none"></div>',
     [{ label: 'Annuler' }, { label: 'Exporter', cls: 'primary', onClick: mm => { const rid = (mm.querySelector('#xReg') || {}).value || ''; try { localStorage.setItem('rbgen.regExp', rid); } catch (_) { } runExport((mm.querySelector('input[name=xgpx]:checked') || {}).value || 'full', { reg: rall.find(p => p.id === rid) || null }); } }], { noEsc: false });
-  m.querySelectorAll('input[name=xgpx]').forEach(r => r.onchange = () => m.querySelectorAll('.xopt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)));
+  const nsDraw = () => {          // ce que le GPX contiendra et que seul ton lecteur sait lire (hors OpenRally GPX standard)
+    const mode = (m.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rid = (m.querySelector('#xReg') || {}).value || '', l = [];
+    if (mode === 'proj') l.push(gpsOffT('le projet (pour rouvrir le roadbook dans le générateur)', 'the project (to reopen the roadbook in the generator)'));
+    if (rid) l.push(gpsOffT('le règlement particulier « ' + esc((rall.find(p => p.id === rid) || {}).name || '') + ' »', 'the special regulations “' + esc((rall.find(p => p.id === rid) || {}).name || '') + '”'));
+    const nd = S.notes.filter(n => n.wp && n.wp.desc && n.wp.desc.trim() && !n.wp.descOff).length;
+    if (nd) l.push(gpsOffT(nd + ' description(s) de waypoint affichée(s) à la validation', nd + ' waypoint description(s) shown on validation'));
+    const b = m.querySelector('#xNs'); if (!b) return;
+    b.style.display = l.length ? '' : 'none';
+    b.innerHTML = l.length ? '⚠ ' + gpsOffT('<b>Hors standard OpenRally GPX</b> : ce fichier contient ' + l.join(', ') + '. Seul ton lecteur de roadbook sait le lire ; les autres applications l’ignorent.', '<b>Not standard OpenRally GPX</b>: this file contains ' + l.join(', ') + '. Only your roadbook reader can read it; other apps ignore it.') : '';
+  };
+  m.querySelectorAll('input[name=xgpx]').forEach(r => r.onchange = () => { m.querySelectorAll('.xopt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); nsDraw(); });
+  const xr = m.querySelector('#xReg'); if (xr) xr.onchange = nsDraw;
+  nsDraw();
 }
 async function runExport(mode, opts) {
   const m = openModal('Export GPX OpenRally', `<div id="pTxt">Dessin des tulipes…</div><div class="prog"><div id="pBar"></div></div>`, [], { noEsc: true });
