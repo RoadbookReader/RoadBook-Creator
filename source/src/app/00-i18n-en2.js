@@ -235,6 +235,8 @@ Object.assign(I18N_EN, {
   'Charge ou dessine d’abord une trace.': 'Load or draw a track first.',
   'Coche au moins un type.': 'Tick at least one type.',
   '📏 Règlements particuliers': '📏 Particular rules',
+  '⚠ hors standard': '⚠ non-standard',
+  'Hors standard OpenRally GPX : lu seulement par ton lecteur de roadbook': 'Not standard OpenRally GPX: only read by your roadbook reader',
   'Règlements particuliers': 'Particular rules',
   'Règlement particulier inclus': 'Particular rules included',
   'Aucun (le lecteur garde ses règles)': 'None (the reader keeps its own rules)',
