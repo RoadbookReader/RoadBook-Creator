@@ -639,8 +639,7 @@ function renderRoadbook() {
   }
   let prev = 0; const fl = rbFlags(S.notes);
   const descBox = `<div class="rbr dbox"><textarea id="rbDesc" spellcheck="true" placeholder="Description du roadbook : rallye, étape, date, départ, consignes, rappels…">${esc(S.desc || '')}</textarea>${srcNote() ? `<div class="dsrc">${esc(srcNote())}</div>` : ''}</div>`;
-  const dImgs = `<div class="dimgs"><button type="button" class="mbtn sm" id="dImgAdd" title="${gpsOffT('Les pages sont imprimées avant le roadbook et gardées dans le projet (pas dans le GPX).', 'The pages are printed before the roadbook and kept in the project (not in the GPX).')}">📄 ${gpsOffT('Importer un PDF ou une image', 'Import a PDF or an image')}</button><input type="file" id="dImgF" accept="application/pdf,image/*" multiple style="display:none">${(S.descImgs || []).map((u, i) => `<span class="dth" data-i="${i}"><img src="${u}" alt=""><button type="button" data-a="rm" title="${gpsOffT('Retirer', 'Remove')}">✕</button></span>`).join('')}</div>`;
-  rb.innerHTML = descBox + dImgs + S.notes.map((n, i) => { const par = n.s - prev; prev = n.s; return `<div class="rbr row${n.id === S.sel ? ' sel' : ''}" data-id="${n.id}"${whyOf(n) ? ` title="Pourquoi cette note ? ${esc(whyOf(n))}"` : ''}>${rowInner(n, i, par, fl[i], true)}</div>`; }).join('');
+  rb.innerHTML = descBox + S.notes.map((n, i) => { const par = n.s - prev; prev = n.s; return `<div class="rbr row${n.id === S.sel ? ' sel' : ''}" data-id="${n.id}"${whyOf(n) ? ` title="Pourquoi cette note ? ${esc(whyOf(n))}"` : ''}>${rowInner(n, i, par, fl[i], true)}</div>`; }).join('');
   renderInfo();
 }
 function renderAll() { S.notes.sort((a, b) => a.s - b.s); renderRoadbook(); renderMarkers(); renderInfo(); save(); }

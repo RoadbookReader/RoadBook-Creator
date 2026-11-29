@@ -52,7 +52,7 @@ async function buildGPX(onProg, mode, opts) {
   const o = [];
   o.push('<?xml version="1.0" encoding="UTF-8"?>');
   o.push(`<gpx xmlns="http://www.topografix.com/GPX/1/1" creator="Generateur de Roadbook OSM" version="1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:openrally="${NS}" xmlns:rbgen="https://roadbookreader.github.io/RoadBook-Creator/ns" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd ${NS} http://www.openrally.org/xmlschemas/GpxExtensions/v1.0.3/openrally.xsd">`);
-  o.push(`  <metadata>\n    <name>${xmlEsc(S.name)}</name>${(S.desc || '').trim() || srcNote() ? `\n    <desc>${xmlEsc([(S.desc || '').trim(), srcNote()].filter(Boolean).join('\n'))}</desc>` : ''}\n    <time>${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</time>\n    <extensions>\n      <openrally:units>metric</openrally:units>\n      <openrally:distance>${km(T.L)}</openrally:distance>${proj ? `\n      <rbgen:project encoding="gzip+base64">${proj}</rbgen:project>` : ''}${typeof regXml === 'function' ? regXml(opts.reg) : ''}${briefXml()}\n    </extensions>\n  </metadata>`);
+  o.push(`  <metadata>\n    <name>${xmlEsc(S.name)}</name>${(S.desc || '').trim() || srcNote() ? `\n    <desc>${xmlEsc([(S.desc || '').trim(), srcNote()].filter(Boolean).join('\n'))}</desc>` : ''}\n    <time>${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</time>\n    <extensions>\n      <openrally:units>metric</openrally:units>\n      <openrally:distance>${km(T.L)}</openrally:distance>${proj ? `\n      <rbgen:project encoding="gzip+base64">${proj}</rbgen:project>` : ''}${typeof regXml === 'function' ? regXml(opts.reg) : ''}\n    </extensions>\n  </metadata>`);
   let wpCount = 0;
   for (let i = 0; i < S.notes.length; i++) {
     const n = S.notes[i];
@@ -133,7 +133,6 @@ async function exportGPX() {
     const mode = (m.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rid = (m.querySelector('#xReg') || {}).value || '', l = [];
     if (mode === 'proj') l.push(gpsOffT('le projet (pour rouvrir le roadbook dans le générateur)', 'the project (to reopen the roadbook in the generator)'));
     if (rid) l.push(gpsOffT('le règlement particulier « ' + esc((rall.find(p => p.id === rid) || {}).name || '') + ' »', 'the special regulations “' + esc((rall.find(p => p.id === rid) || {}).name || '') + '”'));
-    if ((S.descImgs || []).length) l.push(gpsOffT(S.descImgs.length + ' page(s) de renseignements (environ ' + briefMb() + ' Mo)', S.descImgs.length + ' briefing page(s) (about ' + briefMb() + ' MB)'));
     const nd = S.notes.filter(n => n.wp && !n.wp.descOff && ((n.wp.desc || '').trim() || wbHasImg(n.wp))).length, ni = S.notes.reduce((a, n) => a + (n.wp && !n.wp.descOff && wbHasImg(n.wp) ? n.wp.descB.filter(b => b.t === 'i').length : 0), 0);
     if (nd) l.push(gpsOffT(nd + ' description(s) de waypoint affichée(s) à la validation' + (ni ? ' (dont ' + ni + ' image(s))' : ''), nd + ' waypoint description(s) shown on validation' + (ni ? ' (' + ni + ' image(s))' : '')));
     const b = m.querySelector('#xNs'); if (!b) return;
@@ -162,9 +161,8 @@ function printRB() {
   for (const r of rows) { if (used + r.w > P) { pages.push(cur); cur = []; used = 0; } cur.push(r.h); used += r.w; }
   if (cur.length) pages.push(cur);
   let html = '';
-  const bi = S.descImgs || [], tot = bi.length + pages.length, hd = k => `<div class="ph"><span class="l">${esc(S.name)}</span><span class="c">Page ${k} / ${tot}</span><span class="r">Total ${kmFr(T.L)} km</span></div>`;
-  bi.forEach((u, k) => { html += `<div class="ppage ppimg">${hd(k + 1)}<img class="pimgp" src="${u}" alt=""></div>`; });      // pages PDF / images de renseignements : avant le roadbook
-  pages.forEach((pg, p) => { html += `<div class="ppage">${hd(bi.length + p + 1)}${pg.join('')}</div>`; });
+  const tot = pages.length, hd = k => `<div class="ph"><span class="l">${esc(S.name)}</span><span class="c">Page ${k} / ${tot}</span><span class="r">Total ${kmFr(T.L)} km</span></div>`;
+  pages.forEach((pg, p) => { html += `<div class="ppage">${hd(p + 1)}${pg.join('')}</div>`; });
   $('#print').innerHTML = html;
   setTimeout(() => window.print(), 50);
 }

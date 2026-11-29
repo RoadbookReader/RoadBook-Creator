@@ -14,18 +14,3 @@ async function briefPdf(file, w) {
   if (doc.numPages > n) toast(gpsOffT('PDF de ' + doc.numPages + ' pages : seules les ' + n + ' premières sont gardées.', 'PDF of ' + doc.numPages + ' pages: only the first ' + n + ' are kept.'), 'err');
   return out;
 }
-async function briefAdd(files) {
-  S.descImgs = S.descImgs || []; toast(gpsOffT('Import en cours…', 'Importing…'));
-  try {
-    for (const f of files) {
-      if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) S.descImgs.push(...await briefPdf(f));
-      else if (/^image\//.test(f.type)) S.descImgs.push(await wbImage(f, BRIEF_W));
-    }
-    save(); renderAll(); toast(gpsOffT(S.descImgs.length + ' page(s) dans la case de description.', S.descImgs.length + ' page(s) in the description box.'), 'ok');
-  } catch (e) { console.error(e); toast(e.message || String(e), 'err'); }
-}
-const briefMb = () => (Math.round((S.descImgs || []).reduce((a, u) => a + u.length, 0) / 1048576 * 10) / 10).toString().replace('.', ',');
-function briefXml() {      // pages de renseignements : une image par page, dans l'ordre (hors standard, lues par ton lecteur)
-  const im = (S.descImgs || []).map(u => /^data:([^;]+);base64,(.*)$/.exec(u || '')).filter(Boolean);
-  return im.length ? '\n      <rbgen:briefing>' + im.map(m => `\n        <rbgen:img mime="${m[1]}">${m[2]}</rbgen:img>`).join('') + '\n      </rbgen:briefing>' : '';
-}

@@ -20,7 +20,7 @@ const srcNote = () => {
 let saveTimer = null, saveWarned = false;
 
 function snapshot() {
-  return { v: 2, name: S.name, desc: S.desc, descImgs: S.descImgs || [], src: S.src, ll: S.ll, mm: S.mm, ctrl: S.ctrl, segs: S.segs, notes: S.notes, settings: S.settings,
+  return { v: 2, name: S.name, desc: S.desc, src: S.src, ll: S.ll, mm: S.mm, ctrl: S.ctrl, segs: S.segs, notes: S.notes, settings: S.settings,
     stale: S.stale, routeMode: S.routeMode, snapOn: S.snapOn, magMax: S.magMax, prevRoute: S.prevRoute, nextId: S.nextId, stages: S.stages, marks: S.marks, ele: S.ele, timing: S.timing, dataSrc: S.dataSrc || '', dataSrcN: S.dataSrcN || '', mySyms: MYS };
 }
 let dirty = false;
@@ -58,7 +58,7 @@ function undoAll() {      // revient à l'état d'avant la dernière modificatio
   toast('Modification annulée.');
 }
 function restore(o) {
-  S.name = o.name || 'Mon roadbook'; S.desc = o.desc || ''; S.descImgs = o.descImgs || []; S.src = o.src || ''; S.ctrl = o.ctrl || []; S.segs = o.segs || [];
+  S.name = o.name || 'Mon roadbook'; S.desc = o.desc || ''; S.src = o.src || ''; S.ctrl = o.ctrl || []; S.segs = o.segs || [];
   S.notes = o.notes || []; S.settings = { ...DEF_SETTINGS, ...(o.settings || {}) }; if (typeof applyNoteLang === 'function' && typeof I18N !== 'undefined') applyNoteLang(); S.stale = !!o.stale;
   if ((o.settings || {}).sv !== DEF_SETTINGS.sv) S.settings = { ...S.settings, sv: DEF_SETTINGS.sv, tol: DEF_SETTINGS.tol, water: true, bld: true };
   S.routeMode = o.routeMode || 'trekking'; S.snapOn = o.snapOn !== false; S.magMax = [0, 5, 10, 20, 30, 40, 50].includes(o.magMax) ? o.magMax : 40; S.prevRoute = o.prevRoute || (S.routeMode !== 'line' ? S.routeMode : 'trekking'); S.nextId = o.nextId || (Math.max(0, ...S.notes.map(n => n.id)) + 1); S.sel = null;

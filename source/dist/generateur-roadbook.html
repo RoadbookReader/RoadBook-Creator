@@ -866,7 +866,6 @@ main{flex:1;display:flex;min-height:0}
   .ph .l{font-weight:800;font-size:13pt}
   .ph .c{font-weight:700;font-size:11pt}
   .ph .r{text-align:right;font-size:11pt;font-weight:700}
-  .pimgp{display:block;width:144mm;max-height:255mm;object-fit:contain;margin:0 auto;border:.5mm solid #000}
   .prow{width:144mm;margin:0 auto -.5mm;border-width:.5mm;break-inside:avoid;page-break-inside:avoid}
   .prow>.k{border-right-width:.5mm}
   .prow>.k3{border-right:0}
@@ -1061,7 +1060,6 @@ body.dragNote .leaflet-tooltip{display:none}
 .wbk{display:flex;flex-direction:column;gap:2px}.wbk button{border:1px solid #bdb5a5;background:#fff;border-radius:5px;cursor:pointer;font-size:11px;padding:2px 6px}.wbk button:disabled{opacity:.35;cursor:default}
 .wbbar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 
-.dimgs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 8px}.dth{position:relative;display:inline-block}.dth img{height:64px;display:block;border:1px solid #bdb5a5;border-radius:4px;background:#fff;cursor:zoom-in}.dth button{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:1px solid #6b6558;background:#fff;font-size:10px;line-height:1;padding:0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1069,7 +1067,7 @@ body.dragNote .leaflet-tooltip{display:none}
   <header>
     <div class="brand">
       <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="7" fill="#e39b2d"/><circle cx="20" cy="31" r="3.4" fill="#1b1a17"/><path d="M20 31 V18 L29 11" stroke="#1b1a17" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24.6 8.2 L32.6 8.2 L30.4 15.6 Z" fill="#1b1a17"/><path d="M20 18 L10 12" stroke="#1b1a17" stroke-width="2" fill="none"/></svg>
-      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261129.2114</small></div>
+      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261129.2124</small></div>
     </div>
     <input id="rbName" type="text" value="Mon roadbook" title="Nom du roadbook" aria-label="Nom du roadbook">
     <div class="tools">
@@ -1113,7 +1111,7 @@ body.dragNote .leaflet-tooltip{display:none}
             <button data-act="help">❓ Aide</button>
             <button data-act="manual">📖 Manuel d'utilisation</button>
           </div>
-          <div class="ver">Version v0.261129.2114</div>
+          <div class="ver">Version v0.261129.2124</div>
         </div>
       </div>
     </div>
@@ -3255,7 +3253,7 @@ const srcNote = () => {
 let saveTimer = null, saveWarned = false;
 
 function snapshot() {
-  return { v: 2, name: S.name, desc: S.desc, descImgs: S.descImgs || [], src: S.src, ll: S.ll, mm: S.mm, ctrl: S.ctrl, segs: S.segs, notes: S.notes, settings: S.settings,
+  return { v: 2, name: S.name, desc: S.desc, src: S.src, ll: S.ll, mm: S.mm, ctrl: S.ctrl, segs: S.segs, notes: S.notes, settings: S.settings,
     stale: S.stale, routeMode: S.routeMode, snapOn: S.snapOn, magMax: S.magMax, prevRoute: S.prevRoute, nextId: S.nextId, stages: S.stages, marks: S.marks, ele: S.ele, timing: S.timing, dataSrc: S.dataSrc || '', dataSrcN: S.dataSrcN || '', mySyms: MYS };
 }
 let dirty = false;
@@ -3293,7 +3291,7 @@ function undoAll() {      // revient à l'état d'avant la dernière modificatio
   toast('Modification annulée.');
 }
 function restore(o) {
-  S.name = o.name || 'Mon roadbook'; S.desc = o.desc || ''; S.descImgs = o.descImgs || []; S.src = o.src || ''; S.ctrl = o.ctrl || []; S.segs = o.segs || [];
+  S.name = o.name || 'Mon roadbook'; S.desc = o.desc || ''; S.src = o.src || ''; S.ctrl = o.ctrl || []; S.segs = o.segs || [];
   S.notes = o.notes || []; S.settings = { ...DEF_SETTINGS, ...(o.settings || {}) }; if (typeof applyNoteLang === 'function' && typeof I18N !== 'undefined') applyNoteLang(); S.stale = !!o.stale;
   if ((o.settings || {}).sv !== DEF_SETTINGS.sv) S.settings = { ...S.settings, sv: DEF_SETTINGS.sv, tol: DEF_SETTINGS.tol, water: true, bld: true };
   S.routeMode = o.routeMode || 'trekking'; S.snapOn = o.snapOn !== false; S.magMax = [0, 5, 10, 20, 30, 40, 50].includes(o.magMax) ? o.magMax : 40; S.prevRoute = o.prevRoute || (S.routeMode !== 'line' ? S.routeMode : 'trekking'); S.nextId = o.nextId || (Math.max(0, ...S.notes.map(n => n.id)) + 1); S.sel = null;
@@ -6780,8 +6778,7 @@ function renderRoadbook() {
   }
   let prev = 0; const fl = rbFlags(S.notes);
   const descBox = `<div class="rbr dbox"><textarea id="rbDesc" spellcheck="true" placeholder="Description du roadbook : rallye, étape, date, départ, consignes, rappels…">${esc(S.desc || '')}</textarea>${srcNote() ? `<div class="dsrc">${esc(srcNote())}</div>` : ''}</div>`;
-  const dImgs = `<div class="dimgs"><button type="button" class="mbtn sm" id="dImgAdd" title="${gpsOffT('Les pages sont imprimées avant le roadbook et gardées dans le projet (pas dans le GPX).', 'The pages are printed before the roadbook and kept in the project (not in the GPX).')}">📄 ${gpsOffT('Importer un PDF ou une image', 'Import a PDF or an image')}</button><input type="file" id="dImgF" accept="application/pdf,image/*" multiple style="display:none">${(S.descImgs || []).map((u, i) => `<span class="dth" data-i="${i}"><img src="${u}" alt=""><button type="button" data-a="rm" title="${gpsOffT('Retirer', 'Remove')}">✕</button></span>`).join('')}</div>`;
-  rb.innerHTML = descBox + dImgs + S.notes.map((n, i) => { const par = n.s - prev; prev = n.s; return `<div class="rbr row${n.id === S.sel ? ' sel' : ''}" data-id="${n.id}"${whyOf(n) ? ` title="Pourquoi cette note ? ${esc(whyOf(n))}"` : ''}>${rowInner(n, i, par, fl[i], true)}</div>`; }).join('');
+  rb.innerHTML = descBox + S.notes.map((n, i) => { const par = n.s - prev; prev = n.s; return `<div class="rbr row${n.id === S.sel ? ' sel' : ''}" data-id="${n.id}"${whyOf(n) ? ` title="Pourquoi cette note ? ${esc(whyOf(n))}"` : ''}>${rowInner(n, i, par, fl[i], true)}</div>`; }).join('');
   renderInfo();
 }
 function renderAll() { S.notes.sort((a, b) => a.s - b.s); renderRoadbook(); renderMarkers(); renderInfo(); save(); }
@@ -7470,7 +7467,7 @@ async function buildGPX(onProg, mode, opts) {
   const o = [];
   o.push('<?xml version="1.0" encoding="UTF-8"?>');
   o.push(`<gpx xmlns="http://www.topografix.com/GPX/1/1" creator="Generateur de Roadbook OSM" version="1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:openrally="${NS}" xmlns:rbgen="https://roadbookreader.github.io/RoadBook-Creator/ns" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd ${NS} http://www.openrally.org/xmlschemas/GpxExtensions/v1.0.3/openrally.xsd">`);
-  o.push(`  <metadata>\n    <name>${xmlEsc(S.name)}</name>${(S.desc || '').trim() || srcNote() ? `\n    <desc>${xmlEsc([(S.desc || '').trim(), srcNote()].filter(Boolean).join('\n'))}</desc>` : ''}\n    <time>${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</time>\n    <extensions>\n      <openrally:units>metric</openrally:units>\n      <openrally:distance>${km(T.L)}</openrally:distance>${proj ? `\n      <rbgen:project encoding="gzip+base64">${proj}</rbgen:project>` : ''}${typeof regXml === 'function' ? regXml(opts.reg) : ''}${briefXml()}\n    </extensions>\n  </metadata>`);
+  o.push(`  <metadata>\n    <name>${xmlEsc(S.name)}</name>${(S.desc || '').trim() || srcNote() ? `\n    <desc>${xmlEsc([(S.desc || '').trim(), srcNote()].filter(Boolean).join('\n'))}</desc>` : ''}\n    <time>${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</time>\n    <extensions>\n      <openrally:units>metric</openrally:units>\n      <openrally:distance>${km(T.L)}</openrally:distance>${proj ? `\n      <rbgen:project encoding="gzip+base64">${proj}</rbgen:project>` : ''}${typeof regXml === 'function' ? regXml(opts.reg) : ''}\n    </extensions>\n  </metadata>`);
   let wpCount = 0;
   for (let i = 0; i < S.notes.length; i++) {
     const n = S.notes[i];
@@ -7551,7 +7548,6 @@ async function exportGPX() {
     const mode = (m.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rid = (m.querySelector('#xReg') || {}).value || '', l = [];
     if (mode === 'proj') l.push(gpsOffT('le projet (pour rouvrir le roadbook dans le générateur)', 'the project (to reopen the roadbook in the generator)'));
     if (rid) l.push(gpsOffT('le règlement particulier « ' + esc((rall.find(p => p.id === rid) || {}).name || '') + ' »', 'the special regulations “' + esc((rall.find(p => p.id === rid) || {}).name || '') + '”'));
-    if ((S.descImgs || []).length) l.push(gpsOffT(S.descImgs.length + ' page(s) de renseignements (environ ' + briefMb() + ' Mo)', S.descImgs.length + ' briefing page(s) (about ' + briefMb() + ' MB)'));
     const nd = S.notes.filter(n => n.wp && !n.wp.descOff && ((n.wp.desc || '').trim() || wbHasImg(n.wp))).length, ni = S.notes.reduce((a, n) => a + (n.wp && !n.wp.descOff && wbHasImg(n.wp) ? n.wp.descB.filter(b => b.t === 'i').length : 0), 0);
     if (nd) l.push(gpsOffT(nd + ' description(s) de waypoint affichée(s) à la validation' + (ni ? ' (dont ' + ni + ' image(s))' : ''), nd + ' waypoint description(s) shown on validation' + (ni ? ' (' + ni + ' image(s))' : '')));
     const b = m.querySelector('#xNs'); if (!b) return;
@@ -7580,9 +7576,8 @@ function printRB() {
   for (const r of rows) { if (used + r.w > P) { pages.push(cur); cur = []; used = 0; } cur.push(r.h); used += r.w; }
   if (cur.length) pages.push(cur);
   let html = '';
-  const bi = S.descImgs || [], tot = bi.length + pages.length, hd = k => `<div class="ph"><span class="l">${esc(S.name)}</span><span class="c">Page ${k} / ${tot}</span><span class="r">Total ${kmFr(T.L)} km</span></div>`;
-  bi.forEach((u, k) => { html += `<div class="ppage ppimg">${hd(k + 1)}<img class="pimgp" src="${u}" alt=""></div>`; });      // pages PDF / images de renseignements : avant le roadbook
-  pages.forEach((pg, p) => { html += `<div class="ppage">${hd(bi.length + p + 1)}${pg.join('')}</div>`; });
+  const tot = pages.length, hd = k => `<div class="ph"><span class="l">${esc(S.name)}</span><span class="c">Page ${k} / ${tot}</span><span class="r">Total ${kmFr(T.L)} km</span></div>`;
+  pages.forEach((pg, p) => { html += `<div class="ppage">${hd(p + 1)}${pg.join('')}</div>`; });
   $('#print').innerHTML = html;
   setTimeout(() => window.print(), 50);
 }
@@ -8506,21 +8501,6 @@ async function briefPdf(file, w) {
   if (doc.numPages > n) toast(gpsOffT('PDF de ' + doc.numPages + ' pages : seules les ' + n + ' premières sont gardées.', 'PDF of ' + doc.numPages + ' pages: only the first ' + n + ' are kept.'), 'err');
   return out;
 }
-async function briefAdd(files) {
-  S.descImgs = S.descImgs || []; toast(gpsOffT('Import en cours…', 'Importing…'));
-  try {
-    for (const f of files) {
-      if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) S.descImgs.push(...await briefPdf(f));
-      else if (/^image\//.test(f.type)) S.descImgs.push(await wbImage(f, BRIEF_W));
-    }
-    save(); renderAll(); toast(gpsOffT(S.descImgs.length + ' page(s) dans la case de description.', S.descImgs.length + ' page(s) in the description box.'), 'ok');
-  } catch (e) { console.error(e); toast(e.message || String(e), 'err'); }
-}
-const briefMb = () => (Math.round((S.descImgs || []).reduce((a, u) => a + u.length, 0) / 1048576 * 10) / 10).toString().replace('.', ',');
-function briefXml() {      // pages de renseignements : une image par page, dans l'ordre (hors standard, lues par ton lecteur)
-  const im = (S.descImgs || []).map(u => /^data:([^;]+);base64,(.*)$/.exec(u || '')).filter(Boolean);
-  return im.length ? '\n      <rbgen:briefing>' + im.map(m => `\n        <rbgen:img mime="${m[1]}">${m[2]}</rbgen:img>`).join('') + '\n      </rbgen:briefing>' : '';
-}
 /* ============================================================
    14. Fichiers, boutons, démarrage
    ============================================================ */
@@ -9113,13 +9093,6 @@ $('#bExport').onclick = exportGPX;
 $('#bPrint').onclick = printRB;
 $('#rbName').addEventListener('input', e => { S.name = e.target.value; save(); });
 $('#rb').addEventListener('input', e => { if (e.target.id === 'rbDesc') { S.desc = e.target.value; save(); } });
-$('#rb').addEventListener('click', e => {      // pages PDF / images de la case de description
-  if (e.target.closest('#dImgAdd')) { $('#dImgF').click(); return; }
-  const th = e.target.closest('.dth'); if (!th) return; const i = +th.dataset.i;
-  if (e.target.closest('button[data-a="rm"]')) { S.descImgs.splice(i, 1); save(); renderAll(); return; }
-  if (e.target.closest('img')) openModal(gpsOffT('Page ', 'Page ') + (i + 1) + ' / ' + S.descImgs.length, `<img src="${S.descImgs[i]}" alt="" style="max-width:100%;display:block;margin:0 auto">`, [{ label: 'OK', cls: 'primary' }]);
-});
-$('#rb').addEventListener('change', e => { if (e.target.id === 'dImgF') { const f = [...e.target.files]; e.target.value = ''; if (f.length) briefAdd(f); } });
 $('#bMore').onclick = e => {
   e.stopPropagation(); const m = $('#moreMenu'); m.classList.toggle('open');
   m.style.right = m.style.left = '';      // le menu s'aligne à droite du bouton ; si le bouton passe à la ligne et se retrouve à gauche, on le recale dans l'écran
@@ -9152,7 +9125,7 @@ $('#moreMenu').addEventListener('click', e => {
   else if (act === 'new') ask('Nouveau roadbook ?', 'Le parcours et les notes en cours seront effacés (pense à exporter ou enregistrer le projet avant).', 'Tout effacer', () => {
     if (drawing) setDrawing(false);
     S.stages = []; S.ele = null; S.marks = []; renderMarks(); candLayer.clearLayers();
-    S.name = 'Mon roadbook'; S.desc = ''; S.descImgs = []; S.dataSrc = ''; S.dataSrcN = ''; S.src = ''; S.ctrl = []; S.segs = []; S.notes = []; S.stale = false; S.sel = null;
+    S.name = 'Mon roadbook'; S.desc = ''; S.dataSrc = ''; S.dataSrcN = ''; S.src = ''; S.ctrl = []; S.segs = []; S.notes = []; S.stale = false; S.sel = null;
     $('#rbName').value = S.name; setTrack([], true); renderAll();
   });
 });
