@@ -590,6 +590,13 @@ $('#bExport').onclick = exportGPX;
 $('#bPrint').onclick = printRB;
 $('#rbName').addEventListener('input', e => { S.name = e.target.value; save(); });
 $('#rb').addEventListener('input', e => { if (e.target.id === 'rbDesc') { S.desc = e.target.value; save(); } });
+$('#rb').addEventListener('click', e => {      // pages PDF / images de la case de description
+  if (e.target.closest('#dImgAdd')) { $('#dImgF').click(); return; }
+  const th = e.target.closest('.dth'); if (!th) return; const i = +th.dataset.i;
+  if (e.target.closest('button[data-a="rm"]')) { S.descImgs.splice(i, 1); save(); renderAll(); return; }
+  if (e.target.closest('img')) openModal(gpsOffT('Page ', 'Page ') + (i + 1) + ' / ' + S.descImgs.length, `<img src="${S.descImgs[i]}" alt="" style="max-width:100%;display:block;margin:0 auto">`, [{ label: 'OK', cls: 'primary' }]);
+});
+$('#rb').addEventListener('change', e => { if (e.target.id === 'dImgF') { const f = [...e.target.files]; e.target.value = ''; if (f.length) briefAdd(f); } });
 $('#bMore').onclick = e => {
   e.stopPropagation(); const m = $('#moreMenu'); m.classList.toggle('open');
   m.style.right = m.style.left = '';      // le menu s'aligne à droite du bouton ; si le bouton passe à la ligne et se retrouve à gauche, on le recale dans l'écran
@@ -622,7 +629,7 @@ $('#moreMenu').addEventListener('click', e => {
   else if (act === 'new') ask('Nouveau roadbook ?', 'Le parcours et les notes en cours seront effacés (pense à exporter ou enregistrer le projet avant).', 'Tout effacer', () => {
     if (drawing) setDrawing(false);
     S.stages = []; S.ele = null; S.marks = []; renderMarks(); candLayer.clearLayers();
-    S.name = 'Mon roadbook'; S.desc = ''; S.dataSrc = ''; S.dataSrcN = ''; S.src = ''; S.ctrl = []; S.segs = []; S.notes = []; S.stale = false; S.sel = null;
+    S.name = 'Mon roadbook'; S.desc = ''; S.descImgs = []; S.dataSrc = ''; S.dataSrcN = ''; S.src = ''; S.ctrl = []; S.segs = []; S.notes = []; S.stale = false; S.sel = null;
     $('#rbName').value = S.name; setTrack([], true); renderAll();
   });
 });

@@ -639,7 +639,8 @@ function renderRoadbook() {
   }
   let prev = 0; const fl = rbFlags(S.notes);
   const descBox = `<div class="rbr dbox"><textarea id="rbDesc" spellcheck="true" placeholder="Description du roadbook : rallye, étape, date, départ, consignes, rappels…">${esc(S.desc || '')}</textarea>${srcNote() ? `<div class="dsrc">${esc(srcNote())}</div>` : ''}</div>`;
-  rb.innerHTML = descBox + S.notes.map((n, i) => { const par = n.s - prev; prev = n.s; return `<div class="rbr row${n.id === S.sel ? ' sel' : ''}" data-id="${n.id}"${whyOf(n) ? ` title="Pourquoi cette note ? ${esc(whyOf(n))}"` : ''}>${rowInner(n, i, par, fl[i], true)}</div>`; }).join('');
+  const dImgs = `<div class="dimgs"><button type="button" class="mbtn sm" id="dImgAdd" title="${gpsOffT('Les pages sont imprimées avant le roadbook et gardées dans le projet (pas dans le GPX).', 'The pages are printed before the roadbook and kept in the project (not in the GPX).')}">📄 ${gpsOffT('Importer un PDF ou une image', 'Import a PDF or an image')}</button><input type="file" id="dImgF" accept="application/pdf,image/*" multiple style="display:none">${(S.descImgs || []).map((u, i) => `<span class="dth" data-i="${i}"><img src="${u}" alt=""><button type="button" data-a="rm" title="${gpsOffT('Retirer', 'Remove')}">✕</button></span>`).join('')}</div>`;
+  rb.innerHTML = descBox + dImgs + S.notes.map((n, i) => { const par = n.s - prev; prev = n.s; return `<div class="rbr row${n.id === S.sel ? ' sel' : ''}" data-id="${n.id}"${whyOf(n) ? ` title="Pourquoi cette note ? ${esc(whyOf(n))}"` : ''}>${rowInner(n, i, par, fl[i], true)}</div>`; }).join('');
   renderInfo();
 }
 function renderAll() { S.notes.sort((a, b) => a.s - b.s); renderRoadbook(); renderMarkers(); renderInfo(); save(); }
@@ -740,10 +741,10 @@ async function importSymbol(file) {      // image → PNG de 160 px max, fond bl
 }
 /* ---------- Description d'un waypoint : blocs mélangés texte / image (collée, importée ou dessinée façon tulipe) ---------- */
 const WB_MAX = 1000;          // côté maxi (px) des images collées ou importées
-function wbImage(blob) {      // image → JPEG réduit (data URL)
+function wbImage(blob, max) {      // image → JPEG réduit (data URL)
   return new Promise((res, rej) => {
     const u = URL.createObjectURL(blob), im = new Image();
-    im.onload = () => { const k = Math.min(1, WB_MAX / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.82)); };
+    im.onload = () => { const k = Math.min(1, (max || WB_MAX) / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.82)); };
     im.onerror = () => { URL.revokeObjectURL(u); rej(new Error(gpsOffT('image illisible', 'unreadable image'))); };
     im.src = u;
   });

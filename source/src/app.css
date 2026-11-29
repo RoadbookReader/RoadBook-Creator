@@ -195,6 +195,7 @@ main{flex:1;display:flex;min-height:0}
   .ph .l{font-weight:800;font-size:13pt}
   .ph .c{font-weight:700;font-size:11pt}
   .ph .r{text-align:right;font-size:11pt;font-weight:700}
+  .pimgp{display:block;width:144mm;max-height:255mm;object-fit:contain;margin:0 auto;border:.5mm solid #000}
   .prow{width:144mm;margin:0 auto -.5mm;border-width:.5mm;break-inside:avoid;page-break-inside:avoid}
   .prow>.k{border-right-width:.5mm}
   .prow>.k3{border-right:0}
@@ -388,3 +389,5 @@ body.dragNote .leaflet-tooltip{display:none}
 .wb{display:flex;gap:6px;align-items:flex-start;margin-bottom:6px}.wbc{flex:1;min-width:0}.wbc textarea{width:100%;box-sizing:border-box}.wbc img{max-width:100%;max-height:220px;border:1px solid #bdb5a5;border-radius:6px;background:#fff;display:block}
 .wbk{display:flex;flex-direction:column;gap:2px}.wbk button{border:1px solid #bdb5a5;background:#fff;border-radius:5px;cursor:pointer;font-size:11px;padding:2px 6px}.wbk button:disabled{opacity:.35;cursor:default}
 .wbbar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+
+.dimgs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 8px}.dth{position:relative;display:inline-block}.dth img{height:64px;display:block;border:1px solid #bdb5a5;border-radius:4px;background:#fff;cursor:zoom-in}.dth button{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:1px solid #6b6558;background:#fff;font-size:10px;line-height:1;padding:0;cursor:pointer}

@@ -866,6 +866,7 @@ main{flex:1;display:flex;min-height:0}
   .ph .l{font-weight:800;font-size:13pt}
   .ph .c{font-weight:700;font-size:11pt}
   .ph .r{text-align:right;font-size:11pt;font-weight:700}
+  .pimgp{display:block;width:144mm;max-height:255mm;object-fit:contain;margin:0 auto;border:.5mm solid #000}
   .prow{width:144mm;margin:0 auto -.5mm;border-width:.5mm;break-inside:avoid;page-break-inside:avoid}
   .prow>.k{border-right-width:.5mm}
   .prow>.k3{border-right:0}
@@ -1059,6 +1060,8 @@ body.dragNote .leaflet-tooltip{display:none}
 .wb{display:flex;gap:6px;align-items:flex-start;margin-bottom:6px}.wbc{flex:1;min-width:0}.wbc textarea{width:100%;box-sizing:border-box}.wbc img{max-width:100%;max-height:220px;border:1px solid #bdb5a5;border-radius:6px;background:#fff;display:block}
 .wbk{display:flex;flex-direction:column;gap:2px}.wbk button{border:1px solid #bdb5a5;background:#fff;border-radius:5px;cursor:pointer;font-size:11px;padding:2px 6px}.wbk button:disabled{opacity:.35;cursor:default}
 .wbbar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+
+.dimgs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 8px}.dth{position:relative;display:inline-block}.dth img{height:64px;display:block;border:1px solid #bdb5a5;border-radius:4px;background:#fff;cursor:zoom-in}.dth button{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:1px solid #6b6558;background:#fff;font-size:10px;line-height:1;padding:0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1066,7 +1069,7 @@ body.dragNote .leaflet-tooltip{display:none}
   <header>
     <div class="brand">
       <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="7" fill="#e39b2d"/><circle cx="20" cy="31" r="3.4" fill="#1b1a17"/><path d="M20 31 V18 L29 11" stroke="#1b1a17" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24.6 8.2 L32.6 8.2 L30.4 15.6 Z" fill="#1b1a17"/><path d="M20 18 L10 12" stroke="#1b1a17" stroke-width="2" fill="none"/></svg>
-      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261129.1115</small></div>
+      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261129.1213</small></div>
     </div>
     <input id="rbName" type="text" value="Mon roadbook" title="Nom du roadbook" aria-label="Nom du roadbook">
     <div class="tools">
@@ -1110,7 +1113,7 @@ body.dragNote .leaflet-tooltip{display:none}
             <button data-act="help">❓ Aide</button>
             <button data-act="manual">📖 Manuel d'utilisation</button>
           </div>
-          <div class="ver">Version v0.261129.1115</div>
+          <div class="ver">Version v0.261129.1213</div>
         </div>
       </div>
     </div>
@@ -3248,7 +3251,7 @@ const srcNote = () => {
 let saveTimer = null, saveWarned = false;
 
 function snapshot() {
-  return { v: 2, name: S.name, desc: S.desc, src: S.src, ll: S.ll, mm: S.mm, ctrl: S.ctrl, segs: S.segs, notes: S.notes, settings: S.settings,
+  return { v: 2, name: S.name, desc: S.desc, descImgs: S.descImgs || [], src: S.src, ll: S.ll, mm: S.mm, ctrl: S.ctrl, segs: S.segs, notes: S.notes, settings: S.settings,
     stale: S.stale, routeMode: S.routeMode, snapOn: S.snapOn, magMax: S.magMax, prevRoute: S.prevRoute, nextId: S.nextId, stages: S.stages, marks: S.marks, ele: S.ele, timing: S.timing, dataSrc: S.dataSrc || '', dataSrcN: S.dataSrcN || '', mySyms: MYS };
 }
 let dirty = false;
@@ -3286,7 +3289,7 @@ function undoAll() {      // revient à l'état d'avant la dernière modificatio
   toast('Modification annulée.');
 }
 function restore(o) {
-  S.name = o.name || 'Mon roadbook'; S.desc = o.desc || ''; S.src = o.src || ''; S.ctrl = o.ctrl || []; S.segs = o.segs || [];
+  S.name = o.name || 'Mon roadbook'; S.desc = o.desc || ''; S.descImgs = o.descImgs || []; S.src = o.src || ''; S.ctrl = o.ctrl || []; S.segs = o.segs || [];
   S.notes = o.notes || []; S.settings = { ...DEF_SETTINGS, ...(o.settings || {}) }; if (typeof applyNoteLang === 'function' && typeof I18N !== 'undefined') applyNoteLang(); S.stale = !!o.stale;
   if ((o.settings || {}).sv !== DEF_SETTINGS.sv) S.settings = { ...S.settings, sv: DEF_SETTINGS.sv, tol: DEF_SETTINGS.tol, water: true, bld: true };
   S.routeMode = o.routeMode || 'trekking'; S.snapOn = o.snapOn !== false; S.magMax = [0, 5, 10, 20, 30, 40, 50].includes(o.magMax) ? o.magMax : 40; S.prevRoute = o.prevRoute || (S.routeMode !== 'line' ? S.routeMode : 'trekking'); S.nextId = o.nextId || (Math.max(0, ...S.notes.map(n => n.id)) + 1); S.sel = null;
@@ -6773,7 +6776,8 @@ function renderRoadbook() {
   }
   let prev = 0; const fl = rbFlags(S.notes);
   const descBox = `<div class="rbr dbox"><textarea id="rbDesc" spellcheck="true" placeholder="Description du roadbook : rallye, étape, date, départ, consignes, rappels…">${esc(S.desc || '')}</textarea>${srcNote() ? `<div class="dsrc">${esc(srcNote())}</div>` : ''}</div>`;
-  rb.innerHTML = descBox + S.notes.map((n, i) => { const par = n.s - prev; prev = n.s; return `<div class="rbr row${n.id === S.sel ? ' sel' : ''}" data-id="${n.id}"${whyOf(n) ? ` title="Pourquoi cette note ? ${esc(whyOf(n))}"` : ''}>${rowInner(n, i, par, fl[i], true)}</div>`; }).join('');
+  const dImgs = `<div class="dimgs"><button type="button" class="mbtn sm" id="dImgAdd" title="${gpsOffT('Les pages sont imprimées avant le roadbook et gardées dans le projet (pas dans le GPX).', 'The pages are printed before the roadbook and kept in the project (not in the GPX).')}">📄 ${gpsOffT('Importer un PDF ou une image', 'Import a PDF or an image')}</button><input type="file" id="dImgF" accept="application/pdf,image/*" multiple style="display:none">${(S.descImgs || []).map((u, i) => `<span class="dth" data-i="${i}"><img src="${u}" alt=""><button type="button" data-a="rm" title="${gpsOffT('Retirer', 'Remove')}">✕</button></span>`).join('')}</div>`;
+  rb.innerHTML = descBox + dImgs + S.notes.map((n, i) => { const par = n.s - prev; prev = n.s; return `<div class="rbr row${n.id === S.sel ? ' sel' : ''}" data-id="${n.id}"${whyOf(n) ? ` title="Pourquoi cette note ? ${esc(whyOf(n))}"` : ''}>${rowInner(n, i, par, fl[i], true)}</div>`; }).join('');
   renderInfo();
 }
 function renderAll() { S.notes.sort((a, b) => a.s - b.s); renderRoadbook(); renderMarkers(); renderInfo(); save(); }
@@ -6874,10 +6878,10 @@ async function importSymbol(file) {      // image → PNG de 160 px max, fond bl
 }
 /* ---------- Description d'un waypoint : blocs mélangés texte / image (collée, importée ou dessinée façon tulipe) ---------- */
 const WB_MAX = 1000;          // côté maxi (px) des images collées ou importées
-function wbImage(blob) {      // image → JPEG réduit (data URL)
+function wbImage(blob, max) {      // image → JPEG réduit (data URL)
   return new Promise((res, rej) => {
     const u = URL.createObjectURL(blob), im = new Image();
-    im.onload = () => { const k = Math.min(1, WB_MAX / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.82)); };
+    im.onload = () => { const k = Math.min(1, (max || WB_MAX) / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.82)); };
     im.onerror = () => { URL.revokeObjectURL(u); rej(new Error(gpsOffT('image illisible', 'unreadable image'))); };
     im.src = u;
   });
@@ -7565,7 +7569,9 @@ function printRB() {
   for (const r of rows) { if (used + r.w > P) { pages.push(cur); cur = []; used = 0; } cur.push(r.h); used += r.w; }
   if (cur.length) pages.push(cur);
   let html = '';
-  pages.forEach((pg, p) => { html += `<div class="ppage"><div class="ph"><span class="l">${esc(S.name)}</span><span class="c">Page ${p + 1} / ${pages.length}</span><span class="r">Total ${kmFr(T.L)} km</span></div>${pg.join('')}</div>`; });
+  const bi = S.descImgs || [], tot = bi.length + pages.length, hd = k => `<div class="ph"><span class="l">${esc(S.name)}</span><span class="c">Page ${k} / ${tot}</span><span class="r">Total ${kmFr(T.L)} km</span></div>`;
+  bi.forEach((u, k) => { html += `<div class="ppage ppimg">${hd(k + 1)}<img class="pimgp" src="${u}" alt=""></div>`; });      // pages PDF / images de renseignements : avant le roadbook
+  pages.forEach((pg, p) => { html += `<div class="ppage">${hd(bi.length + p + 1)}${pg.join('')}</div>`; });
   $('#print').innerHTML = html;
   setTimeout(() => window.print(), 50);
 }
@@ -8473,6 +8479,32 @@ function applyWptImport(r) {
   setTrack(r.ll, true); S.notes = r.notes;
   HIST.length = 0; renderAll(); renderTrack(true); setDirty(false);
 }
+/* ---------- Case de description du roadbook : importer un PDF (une image par page) ou des images ---------- */
+const BRIEF_MAX = 30, BRIEF_W = 1240;      // pages gardées au plus ; largeur d'une page (px, soit environ 150 dpi en A4)
+async function briefPdf(file) {
+  let pdfjs;
+  try { pdfjs = await import(new URL('./pdfjs/pdf.min.mjs', location.href).href); }
+  catch (e) { throw new Error(gpsOffT('L’import de PDF n’est disponible que dans la Web App (en ligne), pas dans le fichier local.', 'PDF import is only available in the Web App (online), not in the local file.')); }
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('./pdfjs/pdf.worker.min.mjs', location.href).href;
+  const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise, out = [], n = Math.min(doc.numPages, BRIEF_MAX);
+  for (let i = 1; i <= n; i++) {
+    const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: BRIEF_W / v1.width }), c = document.createElement('canvas');
+    c.width = Math.round(vp.width); c.height = Math.round(vp.height); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: x, viewport: vp }).promise; out.push(c.toDataURL('image/jpeg', 0.82));
+  }
+  if (doc.numPages > n) toast(gpsOffT('PDF de ' + doc.numPages + ' pages : seules les ' + n + ' premières sont gardées.', 'PDF of ' + doc.numPages + ' pages: only the first ' + n + ' are kept.'), 'err');
+  return out;
+}
+async function briefAdd(files) {
+  S.descImgs = S.descImgs || []; toast(gpsOffT('Import en cours…', 'Importing…'));
+  try {
+    for (const f of files) {
+      if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) S.descImgs.push(...await briefPdf(f));
+      else if (/^image\//.test(f.type)) S.descImgs.push(await wbImage(f, BRIEF_W));
+    }
+    save(); renderAll(); toast(gpsOffT(S.descImgs.length + ' page(s) dans la case de description.', S.descImgs.length + ' page(s) in the description box.'), 'ok');
+  } catch (e) { console.error(e); toast(e.message || String(e), 'err'); }
+}
 /* ============================================================
    14. Fichiers, boutons, démarrage
    ============================================================ */
@@ -9065,6 +9097,13 @@ $('#bExport').onclick = exportGPX;
 $('#bPrint').onclick = printRB;
 $('#rbName').addEventListener('input', e => { S.name = e.target.value; save(); });
 $('#rb').addEventListener('input', e => { if (e.target.id === 'rbDesc') { S.desc = e.target.value; save(); } });
+$('#rb').addEventListener('click', e => {      // pages PDF / images de la case de description
+  if (e.target.closest('#dImgAdd')) { $('#dImgF').click(); return; }
+  const th = e.target.closest('.dth'); if (!th) return; const i = +th.dataset.i;
+  if (e.target.closest('button[data-a="rm"]')) { S.descImgs.splice(i, 1); save(); renderAll(); return; }
+  if (e.target.closest('img')) openModal(gpsOffT('Page ', 'Page ') + (i + 1) + ' / ' + S.descImgs.length, `<img src="${S.descImgs[i]}" alt="" style="max-width:100%;display:block;margin:0 auto">`, [{ label: 'OK', cls: 'primary' }]);
+});
+$('#rb').addEventListener('change', e => { if (e.target.id === 'dImgF') { const f = [...e.target.files]; e.target.value = ''; if (f.length) briefAdd(f); } });
 $('#bMore').onclick = e => {
   e.stopPropagation(); const m = $('#moreMenu'); m.classList.toggle('open');
   m.style.right = m.style.left = '';      // le menu s'aligne à droite du bouton ; si le bouton passe à la ligne et se retrouve à gauche, on le recale dans l'écran
@@ -9097,7 +9136,7 @@ $('#moreMenu').addEventListener('click', e => {
   else if (act === 'new') ask('Nouveau roadbook ?', 'Le parcours et les notes en cours seront effacés (pense à exporter ou enregistrer le projet avant).', 'Tout effacer', () => {
     if (drawing) setDrawing(false);
     S.stages = []; S.ele = null; S.marks = []; renderMarks(); candLayer.clearLayers();
-    S.name = 'Mon roadbook'; S.desc = ''; S.dataSrc = ''; S.dataSrcN = ''; S.src = ''; S.ctrl = []; S.segs = []; S.notes = []; S.stale = false; S.sel = null;
+    S.name = 'Mon roadbook'; S.desc = ''; S.descImgs = []; S.dataSrc = ''; S.dataSrcN = ''; S.src = ''; S.ctrl = []; S.segs = []; S.notes = []; S.stale = false; S.sel = null;
     $('#rbName').value = S.name; setTrack([], true); renderAll();
   });
 });

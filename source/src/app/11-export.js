@@ -161,7 +161,9 @@ function printRB() {
   for (const r of rows) { if (used + r.w > P) { pages.push(cur); cur = []; used = 0; } cur.push(r.h); used += r.w; }
   if (cur.length) pages.push(cur);
   let html = '';
-  pages.forEach((pg, p) => { html += `<div class="ppage"><div class="ph"><span class="l">${esc(S.name)}</span><span class="c">Page ${p + 1} / ${pages.length}</span><span class="r">Total ${kmFr(T.L)} km</span></div>${pg.join('')}</div>`; });
+  const bi = S.descImgs || [], tot = bi.length + pages.length, hd = k => `<div class="ph"><span class="l">${esc(S.name)}</span><span class="c">Page ${k} / ${tot}</span><span class="r">Total ${kmFr(T.L)} km</span></div>`;
+  bi.forEach((u, k) => { html += `<div class="ppage ppimg">${hd(k + 1)}<img class="pimgp" src="${u}" alt=""></div>`; });      // pages PDF / images de renseignements : avant le roadbook
+  pages.forEach((pg, p) => { html += `<div class="ppage">${hd(bi.length + p + 1)}${pg.join('')}</div>`; });
   $('#print').innerHTML = html;
   setTimeout(() => window.print(), 50);
 }
