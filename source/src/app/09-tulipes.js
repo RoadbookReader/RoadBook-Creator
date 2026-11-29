@@ -815,7 +815,7 @@ function editNote(id, isNew) {
     </div>
     <div id="eWdescF"><label class="chk"><input type="checkbox" id="eWdescOn"${(wp.desc || wbHasImg(wp)) && !wp.descOff ? ' checked' : ''}> ${gpsOffT('Afficher une description quand ce waypoint est validé (dans le lecteur)', 'Show a description when this waypoint is validated (in the reader)')} ${nsTag()}</label>
       <div class="fld" id="eWdescT"><div id="eWB"></div>
-        <div class="wbbar"><button type="button" class="mbtn sm" id="eWbT">＋ ${gpsOffT('Texte', 'Text')}</button><button type="button" class="mbtn sm" id="eWbP">📋 ${gpsOffT('Coller une image', 'Paste an image')}</button><button type="button" class="mbtn sm" id="eWbI">🖼️ ${gpsOffT('Importer une image', 'Import an image')}</button><button type="button" class="mbtn sm" id="eWbD">✏️ ${gpsOffT('Dessiner', 'Draw')}</button><input type="file" id="eWbF" accept="image/*" multiple style="display:none"></div>
+        <div class="wbbar"><button type="button" class="mbtn sm" id="eWbT">＋ ${gpsOffT('Texte', 'Text')}</button><button type="button" class="mbtn sm" id="eWbP">📋 ${gpsOffT('Coller une image', 'Paste an image')}</button><button type="button" class="mbtn sm" id="eWbI">🖼️ ${gpsOffT('Importer une image', 'Import an image')}</button><button type="button" class="mbtn sm" id="eWbPdf">📄 ${gpsOffT('Importer un PDF', 'Import a PDF')}</button><button type="button" class="mbtn sm" id="eWbD">✏️ ${gpsOffT('Dessiner', 'Draw')}</button><input type="file" id="eWbPF" accept="application/pdf" multiple style="display:none"><input type="file" id="eWbF" accept="image/*" multiple style="display:none"></div>
         <div class="help" id="eWbSz">${gpsOffT('Mélange du texte et des images dans l’ordre voulu (consigne, énigme, indice, capture, croquis de chemins…). Ctrl+V colle aussi une capture d’écran. À lire à l’arrêt, sans limite.', 'Mix text and images in any order (instruction, riddle, clue, screenshot, sketch of paths…). Ctrl+V also pastes a screenshot. To read when stopped, no limit.')}</div></div></div>
     <div class="help">Rayons du tableau FIM proposés par défaut (ouverture vide = WP toujours visible ou jamais ouvert), modifiables selon le règlement de ton épreuve.</div>
     </div>
@@ -1035,6 +1035,12 @@ function editNote(id, isNew) {
     catch (_) { toast(gpsOffT('Impossible de lire le presse-papiers : clique dans la description et fais Ctrl+V.', 'Cannot read the clipboard: click in the description and press Ctrl+V.'), 'err'); }
   };
   m.addEventListener('paste', e => { const f = [...(e.clipboardData ? e.clipboardData.items : [])].filter(i => i.type.indexOf('image/') === 0).map(i => i.getAsFile()).filter(Boolean); if (!f.length || !$('#eWdescOn').checked) return; e.preventDefault(); wbAdd(f); });
+  $('#eWbPdf').onclick = () => $('#eWbPF').click();
+  $('#eWbPF').onchange = async e => {      // PDF : une image par page, dans l'ordre
+    const f = [...e.target.files]; e.target.value = ''; if (!f.length) return; toast(gpsOffT('Import en cours…', 'Importing…'));
+    try { for (const x of f) for (const u of await briefPdf(x, WB_MAX)) wb.push({ t: 'i', d: u }); wbRender(); }
+    catch (er) { console.error(er); toast(er.message || String(er), 'err'); }
+  };
   $('#eWbD').onclick = () => {      // dessin : l'éditeur de tulipe sur une feuille vide, puis retour à cette fenêtre
     m.querySelector('.mbtn.primary').click();
     if (!n.wp) return;
