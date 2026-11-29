@@ -41,21 +41,21 @@ function regXml(p) {                                             // bloc GPX ; p
   return o.join('\n');
 }
 function regExport(st) {                                         // tous les profils personnels (le profil FIM préréglé est fourni par le générateur)
-  if (!st.list.length) return toast('Aucun règlement à exporter.', 'err');
+  if (!st.list.length) return toast(gpsOffT('Aucun règlement à exporter.', 'No regulations to export.'), 'err');
   const d = new Date(), z = x => String(x).padStart(2, '0');
   download('reglements-particuliers-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.json', JSON.stringify({ app: 'rbgen-reg', v: 1, list: st.list }), 'application/json');
-  toast(st.list.length + ' règlement(s) exporté(s).', 'ok');
+  toast(gpsOffT(st.list.length + ' règlement(s) exporté(s).', st.list.length + ' regulation(s) exported.'), 'ok');
 }
 function regImport(file, st, done) {
   const r = new FileReader();
   r.onload = () => {
     let o = null; try { o = JSON.parse(r.result); } catch (_) { }
-    if (!o || o.app !== 'rbgen-reg' || !Array.isArray(o.list)) return toast('Ce fichier n’est pas un fichier de règlements particuliers du générateur.', 'err');
+    if (!o || o.app !== 'rbgen-reg' || !Array.isArray(o.list)) return toast(gpsOffT('Ce fichier n’est pas un fichier de règlements particuliers du générateur.', 'This is not a special-regulations file from the generator.'), 'err');
     const inc = o.list.filter(x => x && typeof x === 'object' && typeof x.name === 'string' && x.rows && typeof x.rows === 'object' && !x.builtin);
-    if (!inc.length) return toast('Aucun règlement dans ce fichier.', 'err');
+    if (!inc.length) return toast(gpsOffT('Aucun règlement dans ce fichier.', 'No regulations in this file.'), 'err');
     const same = inc.filter(x => st.list.some(y => y.name === x.name));
     let over = false;
-    if (same.length) over = confirm(same.length + ' règlement(s) du fichier existent déjà (même nom) :\n' + same.map(x => '• ' + x.name).join('\n') + '\n\nOK = les écraser par ceux du fichier\nAnnuler = les laisser tels quels (seuls les nouveaux sont importés)');
+    if (same.length) over = confirm(gpsOffT(same.length + ' règlement(s) du fichier existent déjà (même nom) :\n' + same.map(x => '• ' + x.name).join('\n') + '\n\nOK = les écraser par ceux du fichier\nAnnuler = les laisser tels quels (seuls les nouveaux sont importés)', same.length + ' regulation(s) in the file already exist (same name):\n' + same.map(x => '• ' + x.name).join('\n') + '\n\nOK = overwrite them with the file’s versions\nCancel = leave them as they are (only the new ones are imported)'));
     let n = 0, last = null;
     for (const x of inc) {
       const i = st.list.findIndex(y => y.name === x.name);
@@ -64,8 +64,8 @@ function regImport(file, st, done) {
       else { c.id = 'p' + Date.now().toString(36) + n; st.list.push(c); }
       last = c.id; n++;
     }
-    if (!n) return toast('Rien d’importé : tous les règlements existent déjà.', 'ok');
-    toast(n + ' règlement(s) importé(s).', 'ok'); done(last);
+    if (!n) return toast(gpsOffT('Rien d’importé : tous les règlements existent déjà.', 'Nothing imported: all the regulations already exist.'), 'ok');
+    toast(gpsOffT(n + ' règlement(s) importé(s).', n + ' regulation(s) imported.'), 'ok'); done(last);
   };
   r.readAsText(file);
 }
@@ -86,7 +86,7 @@ function regDialog() {
 <div class="fld"><label>Description (visible par les pilotes)</label><textarea data-k="desc">${esc(p.desc || '')}</textarea></div>
 <div class="rgtw" style="max-height:34vh;overflow:auto"><table class="rgt"><tr><th>Type de WP</th><th>WP manqué</th><th>Valeur</th><th>Avance / retard</th><th>Tolérance</th></tr>${rows}</table></div>
 <div class="rgsp"><b>Temps de spéciale</b> (chrono DSS → ASS)<br>Compté comme ${sel('spm', p.sp.m, [['none', 'Non compté'], ['time', 'Du temps'], ['pts', 'Des points']])}${p.sp.m === 'pts' ? ` &nbsp;1 min de spéciale = <input data-k="spk" size="3" value="${p.sp.k}"> pt` : ''}</div>
-<div class="rgsp"><b>Excès de vitesse</b> (toutes les limites, par impulsion)<br>Compté comme ${sel('spd', p.spd || 'none', [['none', 'Non compté'], ['time', 'Du temps (barème FIM classique)'], ['pts', 'Des points (barème FIM converti)']])}${p.spd === 'pts' ? ` &nbsp;1 min de pénalité = <input data-k="spdk" size="3" value="${p.spdk != null ? p.spdk : p.k}"> pt` : ''}<div style="color:#6b6558;font-size:12px;margin-top:3px">Barème FIM par impulsion : 1 à 5 km/h = 10 s ; 6 à 15 = 1 min ; 16 à 40 = 2 min ; plus de 40 = 6 min. En points : 1 min = le nombre de points réglé ci-dessus.</div></div>
+<div class="rgsp"><b>Excès de vitesse</b> (toutes les limites, par impulsion)<br>Compté comme ${sel('spd', p.spd || 'none', [['none', 'Non compté'], ['time', 'Du temps (barème FIM classique)'], ['pts', 'Des points (barème FIM converti)']])}${p.spd === 'pts' ? ` &nbsp;${gpsOffT('1 min de pénalité =', '1 min of penalty =')} <input data-k="spdk" size="3" value="${p.spdk != null ? p.spdk : p.k}"> pt` : ''}<div style="color:#6b6558;font-size:12px;margin-top:3px">Barème FIM par impulsion : 1 à 5 km/h = 10 s ; 6 à 15 = 1 min ; 16 à 40 = 2 min ; plus de 40 = 6 min. En points : 1 min = le nombre de points réglé ci-dessus.</div></div>
 <div class="rgsp"><b>Pénalité de distance</b><br><label><input type="checkbox" data-k="dson"${p.dist && p.dist.on ? ' checked' : ''}> Compter une pénalité de distance</label>${p.dist && p.dist.on ? `<div style="margin-top:4px"><input data-k="dx" size="4" value="${p.dist.x}"> points pour <input data-k="dy" size="5" value="${p.dist.y}"> m</div><div style="margin-top:4px">Distance comptée : <select data-k="dsc"><option value="all"${p.dist.scope !== 'special' ? ' selected' : ''}>Tout le roadbook</option><option value="special"${p.dist.scope === 'special' ? ' selected' : ''}>Seulement les spéciales (DSS → ASS)</option></select></div><div style="color:#6b6558;font-size:12px;margin-top:3px">Par tranche entamée : "X" points chaque fois que "Y" mètres sont commencés. En résultat « Temps », les points sont convertis avec la conversion du profil.</div>` : ''}</div>
 <div style="color:#8a8478;margin-top:6px;font-size:12px">Un type sans ligne renseignée ne donne aucune pénalité.</div>`;
     }
