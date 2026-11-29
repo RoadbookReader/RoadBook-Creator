@@ -1069,7 +1069,7 @@ body.dragNote .leaflet-tooltip{display:none}
   <header>
     <div class="brand">
       <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="7" fill="#e39b2d"/><circle cx="20" cy="31" r="3.4" fill="#1b1a17"/><path d="M20 31 V18 L29 11" stroke="#1b1a17" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24.6 8.2 L32.6 8.2 L30.4 15.6 Z" fill="#1b1a17"/><path d="M20 18 L10 12" stroke="#1b1a17" stroke-width="2" fill="none"/></svg>
-      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261129.1213</small></div>
+      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261129.1218</small></div>
     </div>
     <input id="rbName" type="text" value="Mon roadbook" title="Nom du roadbook" aria-label="Nom du roadbook">
     <div class="tools">
@@ -1113,7 +1113,7 @@ body.dragNote .leaflet-tooltip{display:none}
             <button data-act="help">❓ Aide</button>
             <button data-act="manual">📖 Manuel d'utilisation</button>
           </div>
-          <div class="ver">Version v0.261129.1213</div>
+          <div class="ver">Version v0.261129.1218</div>
         </div>
       </div>
     </div>
@@ -7460,7 +7460,7 @@ async function buildGPX(onProg, mode, opts) {
   const o = [];
   o.push('<?xml version="1.0" encoding="UTF-8"?>');
   o.push(`<gpx xmlns="http://www.topografix.com/GPX/1/1" creator="Generateur de Roadbook OSM" version="1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:openrally="${NS}" xmlns:rbgen="https://roadbookreader.github.io/RoadBook-Creator/ns" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd ${NS} http://www.openrally.org/xmlschemas/GpxExtensions/v1.0.3/openrally.xsd">`);
-  o.push(`  <metadata>\n    <name>${xmlEsc(S.name)}</name>${(S.desc || '').trim() || srcNote() ? `\n    <desc>${xmlEsc([(S.desc || '').trim(), srcNote()].filter(Boolean).join('\n'))}</desc>` : ''}\n    <time>${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</time>\n    <extensions>\n      <openrally:units>metric</openrally:units>\n      <openrally:distance>${km(T.L)}</openrally:distance>${proj ? `\n      <rbgen:project encoding="gzip+base64">${proj}</rbgen:project>` : ''}${typeof regXml === 'function' ? regXml(opts.reg) : ''}\n    </extensions>\n  </metadata>`);
+  o.push(`  <metadata>\n    <name>${xmlEsc(S.name)}</name>${(S.desc || '').trim() || srcNote() ? `\n    <desc>${xmlEsc([(S.desc || '').trim(), srcNote()].filter(Boolean).join('\n'))}</desc>` : ''}\n    <time>${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</time>\n    <extensions>\n      <openrally:units>metric</openrally:units>\n      <openrally:distance>${km(T.L)}</openrally:distance>${proj ? `\n      <rbgen:project encoding="gzip+base64">${proj}</rbgen:project>` : ''}${typeof regXml === 'function' ? regXml(opts.reg) : ''}${briefXml()}\n    </extensions>\n  </metadata>`);
   let wpCount = 0;
   for (let i = 0; i < S.notes.length; i++) {
     const n = S.notes[i];
@@ -7541,6 +7541,7 @@ async function exportGPX() {
     const mode = (m.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rid = (m.querySelector('#xReg') || {}).value || '', l = [];
     if (mode === 'proj') l.push(gpsOffT('le projet (pour rouvrir le roadbook dans le générateur)', 'the project (to reopen the roadbook in the generator)'));
     if (rid) l.push(gpsOffT('le règlement particulier « ' + esc((rall.find(p => p.id === rid) || {}).name || '') + ' »', 'the special regulations “' + esc((rall.find(p => p.id === rid) || {}).name || '') + '”'));
+    if ((S.descImgs || []).length) l.push(gpsOffT(S.descImgs.length + ' page(s) de renseignements (environ ' + briefMb() + ' Mo)', S.descImgs.length + ' briefing page(s) (about ' + briefMb() + ' MB)'));
     const nd = S.notes.filter(n => n.wp && !n.wp.descOff && ((n.wp.desc || '').trim() || wbHasImg(n.wp))).length, ni = S.notes.reduce((a, n) => a + (n.wp && !n.wp.descOff && wbHasImg(n.wp) ? n.wp.descB.filter(b => b.t === 'i').length : 0), 0);
     if (nd) l.push(gpsOffT(nd + ' description(s) de waypoint affichée(s) à la validation' + (ni ? ' (dont ' + ni + ' image(s))' : ''), nd + ' waypoint description(s) shown on validation' + (ni ? ' (' + ni + ' image(s))' : '')));
     const b = m.querySelector('#xNs'); if (!b) return;
@@ -8504,6 +8505,11 @@ async function briefAdd(files) {
     }
     save(); renderAll(); toast(gpsOffT(S.descImgs.length + ' page(s) dans la case de description.', S.descImgs.length + ' page(s) in the description box.'), 'ok');
   } catch (e) { console.error(e); toast(e.message || String(e), 'err'); }
+}
+const briefMb = () => (Math.round((S.descImgs || []).reduce((a, u) => a + u.length, 0) / 1048576 * 10) / 10).toString().replace('.', ',');
+function briefXml() {      // pages de renseignements : une image par page, dans l'ordre (hors standard, lues par ton lecteur)
+  const im = (S.descImgs || []).map(u => /^data:([^;]+);base64,(.*)$/.exec(u || '')).filter(Boolean);
+  return im.length ? '\n      <rbgen:briefing>' + im.map(m => `\n        <rbgen:img mime="${m[1]}">${m[2]}</rbgen:img>`).join('') + '\n      </rbgen:briefing>' : '';
 }
 /* ============================================================
    14. Fichiers, boutons, démarrage

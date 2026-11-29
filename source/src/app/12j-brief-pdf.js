@@ -24,3 +24,8 @@ async function briefAdd(files) {
     save(); renderAll(); toast(gpsOffT(S.descImgs.length + ' page(s) dans la case de description.', S.descImgs.length + ' page(s) in the description box.'), 'ok');
   } catch (e) { console.error(e); toast(e.message || String(e), 'err'); }
 }
+const briefMb = () => (Math.round((S.descImgs || []).reduce((a, u) => a + u.length, 0) / 1048576 * 10) / 10).toString().replace('.', ',');
+function briefXml() {      // pages de renseignements : une image par page, dans l'ordre (hors standard, lues par ton lecteur)
+  const im = (S.descImgs || []).map(u => /^data:([^;]+);base64,(.*)$/.exec(u || '')).filter(Boolean);
+  return im.length ? '\n      <rbgen:briefing>' + im.map(m => `\n        <rbgen:img mime="${m[1]}">${m[2]}</rbgen:img>`).join('') + '\n      </rbgen:briefing>' : '';
+}
