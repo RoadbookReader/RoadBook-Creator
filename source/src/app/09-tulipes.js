@@ -738,6 +738,19 @@ async function importSymbol(file) {      // image → PNG de 160 px max, fond bl
   regMySyms({ [k]: { l, w, h, d: cv.toDataURL('image/png') } }); saveMySyms(); save();
   return k;
 }
+/* ---------- Description d'un waypoint : blocs mélangés texte / image (collée, importée ou dessinée façon tulipe) ---------- */
+const WB_MAX = 1000;          // côté maxi (px) des images collées ou importées
+function wbImage(blob) {      // image → JPEG réduit (data URL)
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(blob), im = new Image();
+    im.onload = () => { const k = Math.min(1, WB_MAX / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.82)); };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error(gpsOffT('image illisible', 'unreadable image'))); };
+    im.src = u;
+  });
+}
+const wbText = b => (b || []).filter(x => x.t === 't' && x.v && x.v.trim()).map(x => x.v.replace(/\s+$/, '')).join('\n\n');
+const wbHasImg = w => !!(w && w.descB && w.descB.some(x => x.t === 'i'));
+const wbBlank = () => ({ R: 40, sq: 1, kind: 'manual', reset: false, route: [{ p: [0, -30], c: 'track' }, { p: [0, 10], c: 'track' }], others: [] });      // tulipe vide servant de feuille de dessin
 function editNote(id, isNew) {
   const n = S.notes.find(x => x.id === id); if (!n) return;
   normNote(n);
@@ -799,8 +812,10 @@ function editNote(id, isNew) {
       <div class="fld" id="eDurF"><label for="eDur">Durée de neutralisation (min)</label><input id="eDur" type="number" min="0" value="${wp.dur || ''}"></div>
       <div class="fld" id="eWpSpF"><label for="eWpSp">Vitesse maxi (km/h, facultatif)</label><input id="eWpSp" type="number" min="1" value="${wp.speed || ''}"></div>
     </div>
-    <div id="eWdescF"><label class="chk"><input type="checkbox" id="eWdescOn"${wp.desc && !wp.descOff ? ' checked' : ''}> ${gpsOffT('Afficher une description quand ce waypoint est validé (dans le lecteur)', 'Show a description when this waypoint is validated (in the reader)')} ${nsTag()}</label>
-      <div class="fld" id="eWdescT"><textarea id="eWdesc" rows="7" placeholder="${gpsOffT('Texte libre, sans limite : consigne, énigme, indice… À lire à l’arrêt.', 'Free text, no limit: instruction, riddle, clue… To read when stopped.')}">${esc(wp.desc || '')}</textarea></div></div>
+    <div id="eWdescF"><label class="chk"><input type="checkbox" id="eWdescOn"${(wp.desc || wbHasImg(wp)) && !wp.descOff ? ' checked' : ''}> ${gpsOffT('Afficher une description quand ce waypoint est validé (dans le lecteur)', 'Show a description when this waypoint is validated (in the reader)')} ${nsTag()}</label>
+      <div class="fld" id="eWdescT"><div id="eWB"></div>
+        <div class="wbbar"><button type="button" class="mbtn sm" id="eWbT">＋ ${gpsOffT('Texte', 'Text')}</button><button type="button" class="mbtn sm" id="eWbP">📋 ${gpsOffT('Coller une image', 'Paste an image')}</button><button type="button" class="mbtn sm" id="eWbI">🖼️ ${gpsOffT('Importer une image', 'Import an image')}</button><button type="button" class="mbtn sm" id="eWbD">✏️ ${gpsOffT('Dessiner', 'Draw')}</button><input type="file" id="eWbF" accept="image/*" multiple style="display:none"></div>
+        <div class="help" id="eWbSz">${gpsOffT('Mélange du texte et des images dans l’ordre voulu (consigne, énigme, indice, capture, croquis de chemins…). Ctrl+V colle aussi une capture d’écran. À lire à l’arrêt, sans limite.', 'Mix text and images in any order (instruction, riddle, clue, screenshot, sketch of paths…). Ctrl+V also pastes a screenshot. To read when stopped, no limit.')}</div></div></div>
     <div class="help">Rayons du tableau FIM proposés par défaut (ouverture vide = WP toujours visible ou jamais ouvert), modifiables selon le règlement de ton épreuve.</div>
     </div>
     <div class="enp" data-p="3">
@@ -823,7 +838,8 @@ function editNote(id, isNew) {
       if (!t) n.wp = null;
       else {
         n.wp = { type: t, name: $('#eName').value.trim() };
-        const wd = $('#eWdesc').value.replace(/\s+$/, ''); if (wd.trim()) { n.wp.desc = wd; if (!$('#eWdescOn').checked) n.wp.descOff = true; }      // texte gardé même si la case est décochée
+        const wdb = wbClean(), wd = wbText(wdb), wi = wdb.some(x => x.t === 'i');
+        if (wd.trim() || wi) { n.wp.desc = wd; if (wi) n.wp.descB = wdb; if (!$('#eWdescOn').checked) n.wp.descOff = true; }      // texte et images gardés même si la case est décochée
         if (isRadiusWP(t)) { const o = parseInt($('#eOpen').value, 10), c = parseInt($('#eClear').value, 10); if (o > 0) n.wp.open = o; if (c > 0) n.wp.clear = c; }
         if (t === 'dn') { const d = parseInt($('#eDur').value, 10); if (d >= 0) n.wp.dur = d; }
         if (/^(dss|dt|ch)$/.test(t)) { const v = parseInt($('#eLim').value, 10); if (v > 0) n.wp.limit = v; }
@@ -992,7 +1008,41 @@ function editNote(id, isNew) {
   $('#eLexSel').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; lexSel.splice(lexSel.indexOf(b.dataset.k), 1); renderLex(); renderStage(); };
   renderLex(); renderStage();
   $('#eZone').addEventListener('change', () => upd());
-  $('#eWdescOn').addEventListener('change', () => { upd(); if ($('#eWdescOn').checked) $('#eWdesc').focus(); });
+  // blocs de la description (texte / image)
+  let wb = wp.descB && wp.descB.length ? JSON.parse(JSON.stringify(wp.descB)) : wp.desc ? [{ t: 't', v: wp.desc }] : [];
+  function wbClean() { return wb.filter(x => x.t === 'i' || (x.v && x.v.trim())).map(x => x.t === 'i' ? { t: 'i', d: x.d } : { t: 't', v: x.v.replace(/\s+$/, '') }); }
+  const wbRender = focusLast => {
+    if (!wb.length) wb.push({ t: 't', v: '' });
+    $('#eWB').innerHTML = wb.map((b, i) => `<div class="wb" data-i="${i}"><div class="wbc">${b.t === 'i' ? `<img src="${b.d}" alt="">` : `<textarea rows="4" data-i="${i}" placeholder="${gpsOffT('Texte libre : consigne, énigme, indice…', 'Free text: instruction, riddle, clue…')}">${esc(b.v)}</textarea>`}</div><div class="wbk"><button type="button" data-a="up" title="${gpsOffT('Monter', 'Up')}"${i ? '' : ' disabled'}>▲</button><button type="button" data-a="dn" title="${gpsOffT('Descendre', 'Down')}"${i < wb.length - 1 ? '' : ' disabled'}>▼</button><button type="button" data-a="rm" title="${gpsOffT('Supprimer', 'Delete')}">✕</button></div></div>`).join('');
+    const ni = wb.filter(x => x.t === 'i'), kb = Math.round(ni.reduce((a, x) => a + x.d.length * 0.75, 0) / 1024), sz = $('#eWbSz');
+    sz.dataset.base = sz.dataset.base || sz.textContent;
+    sz.textContent = sz.dataset.base + (ni.length ? ' ' + gpsOffT(ni.length + ' image(s), environ ' + kb + ' Ko dans le GPX.', ni.length + ' image(s), about ' + kb + ' KB in the GPX.') : '');
+    if (focusLast) { const t = $('#eWB').querySelectorAll('textarea'); if (t.length) t[t.length - 1].focus(); }
+  };
+  const wbAdd = async blobs => { for (const b of blobs) { try { wb.push({ t: 'i', d: await wbImage(b) }); } catch (e) { toast(e.message || String(e), 'err'); } } wbRender(); };
+  $('#eWB').addEventListener('input', e => { const t = e.target.closest('textarea[data-i]'); if (t) wb[+t.dataset.i].v = t.value; });
+  $('#eWB').addEventListener('click', e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return; const i = +b.closest('.wb').dataset.i;
+    if (b.dataset.a === 'rm') wb.splice(i, 1); else { const j = b.dataset.a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= wb.length) return; [wb[i], wb[j]] = [wb[j], wb[i]]; }
+    wbRender();
+  });
+  $('#eWbT').onclick = () => { wb.push({ t: 't', v: '' }); wbRender(true); };
+  $('#eWbI').onclick = () => $('#eWbF').click();
+  $('#eWbF').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) wbAdd(f); };
+  $('#eWbP').onclick = async () => {
+    try { const items = await navigator.clipboard.read(), bl = []; for (const it of items) { const ty = it.types.find(t => t.indexOf('image/') === 0); if (ty) bl.push(await it.getType(ty)); } if (bl.length) wbAdd(bl); else toast(gpsOffT('Aucune image dans le presse-papiers.', 'No image in the clipboard.'), 'err'); }
+    catch (_) { toast(gpsOffT('Impossible de lire le presse-papiers : clique dans la description et fais Ctrl+V.', 'Cannot read the clipboard: click in the description and press Ctrl+V.'), 'err'); }
+  };
+  m.addEventListener('paste', e => { const f = [...(e.clipboardData ? e.clipboardData.items : [])].filter(i => i.type.indexOf('image/') === 0).map(i => i.getAsFile()).filter(Boolean); if (!f.length || !$('#eWdescOn').checked) return; e.preventDefault(); wbAdd(f); });
+  $('#eWbD').onclick = () => {      // dessin : l'éditeur de tulipe sur une feuille vide, puis retour à cette fenêtre
+    m.querySelector('.mbtn.primary').click();
+    if (!n.wp) return;
+    const back = () => { editNote(n.id); setTimeout(() => { const b = document.querySelector('#enTabs button[data-t="2"]'); if (b) b.click(); }, 30); };
+    const fk = { id: 'wdraw', tulip: wbBlank(), __draw: { cancel: back, apply: async d => { try { const url = await svgToPNG(tulipSVG(d, 500), 500, 500), cur = n.wp.descB && n.wp.descB.length ? n.wp.descB : n.wp.desc ? [{ t: 't', v: n.wp.desc }] : []; n.wp.descB = cur.concat([{ t: 'i', d: url }]); n.wp.desc = wbText(n.wp.descB); delete n.wp.descOff; renderAll(); } catch (e) { toast(e.message || String(e), 'err'); } back(); } } };
+    tulipEditor(fk);
+  };
+  wbRender();
+  $('#eWdescOn').addEventListener('change', () => { upd(); if ($('#eWdescOn').checked) { const t = $('#eWB').querySelector('textarea'); if (t) t.focus(); } });
   $('#eWp').addEventListener('change', () => { const t = $('#eWp').value; if (isRadiusWP(t)) { $('#eOpen').value = WP_DEF[t][0] || ''; $('#eClear').value = WP_DEF[t][1] || ''; } upd(); });
   upd();
   setTimeout(() => { const ta = m.querySelector('#eText'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 30);

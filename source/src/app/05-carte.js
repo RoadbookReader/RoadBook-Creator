@@ -347,7 +347,7 @@ function tulipEditor(n, keep) {
     </div>
     <div id="tulHost"><div id="tulBg"></div><svg id="tulOv" viewBox="0 0 100 100"></svg></div>
     <div class="help" id="tulHint" style="margin-top:6px"></div>`,
-    ['sp', ...(n.tulipEdited ? [{ label: 'Revenir à la tulipe automatique', cls: 'danger', onClick: () => revert() }] : []), { label: 'Annuler' }, { label: 'Enregistrer', cls: 'primary', onClick: () => confirmSave() }], { noEsc: false });
+    n.__draw ? ['sp', { label: 'Annuler', onClick: () => n.__draw.cancel() }, { label: 'Enregistrer le dessin', cls: 'primary', onClick: () => n.__draw.apply(d) }] : ['sp', ...(n.tulipEdited ? [{ label: 'Revenir à la tulipe automatique', cls: 'danger', onClick: () => revert() }] : []), { label: 'Annuler' }, { label: 'Enregistrer', cls: 'primary', onClick: () => confirmSave() }], n.__draw ? { noEsc: false, onCancel: () => n.__draw.cancel() } : { noEsc: false });
   m.classList.add('tulmodal');
   const bg = m.querySelector('#tulBg'), ov = m.querySelector('#tulOv'), hint = m.querySelector('#tulHint');
   const paint = () => {

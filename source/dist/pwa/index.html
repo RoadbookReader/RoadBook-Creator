@@ -1055,6 +1055,10 @@ body.dragNote .leaflet-tooltip{display:none}
 
 .ns{display:inline-block;font-size:11px;font-weight:700;color:#8a4b00;background:#ffe9c7;border:1px solid #e0a84a;border-radius:10px;padding:0 7px;margin-left:6px;white-space:nowrap;vertical-align:middle;cursor:help}
 .xns{margin-top:10px;padding:8px 10px;border:1px solid #e0a84a;background:#fff3dc;border-radius:8px;font-size:12.5px;color:#6b4300}
+
+.wb{display:flex;gap:6px;align-items:flex-start;margin-bottom:6px}.wbc{flex:1;min-width:0}.wbc textarea{width:100%;box-sizing:border-box}.wbc img{max-width:100%;max-height:220px;border:1px solid #bdb5a5;border-radius:6px;background:#fff;display:block}
+.wbk{display:flex;flex-direction:column;gap:2px}.wbk button{border:1px solid #bdb5a5;background:#fff;border-radius:5px;cursor:pointer;font-size:11px;padding:2px 6px}.wbk button:disabled{opacity:.35;cursor:default}
+.wbbar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 </style>
 </head>
 <body>
@@ -1062,7 +1066,7 @@ body.dragNote .leaflet-tooltip{display:none}
   <header>
     <div class="brand">
       <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="7" fill="#e39b2d"/><circle cx="20" cy="31" r="3.4" fill="#1b1a17"/><path d="M20 31 V18 L29 11" stroke="#1b1a17" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24.6 8.2 L32.6 8.2 L30.4 15.6 Z" fill="#1b1a17"/><path d="M20 18 L10 12" stroke="#1b1a17" stroke-width="2" fill="none"/></svg>
-      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261128.1651</small></div>
+      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261129.1115</small></div>
     </div>
     <input id="rbName" type="text" value="Mon roadbook" title="Nom du roadbook" aria-label="Nom du roadbook">
     <div class="tools">
@@ -1106,7 +1110,7 @@ body.dragNote .leaflet-tooltip{display:none}
             <button data-act="help">❓ Aide</button>
             <button data-act="manual">📖 Manuel d'utilisation</button>
           </div>
-          <div class="ver">Version v0.261128.1651</div>
+          <div class="ver">Version v0.261129.1115</div>
         </div>
       </div>
     </div>
@@ -3987,7 +3991,7 @@ function tulipEditor(n, keep) {
     </div>
     <div id="tulHost"><div id="tulBg"></div><svg id="tulOv" viewBox="0 0 100 100"></svg></div>
     <div class="help" id="tulHint" style="margin-top:6px"></div>`,
-    ['sp', ...(n.tulipEdited ? [{ label: 'Revenir à la tulipe automatique', cls: 'danger', onClick: () => revert() }] : []), { label: 'Annuler' }, { label: 'Enregistrer', cls: 'primary', onClick: () => confirmSave() }], { noEsc: false });
+    n.__draw ? ['sp', { label: 'Annuler', onClick: () => n.__draw.cancel() }, { label: 'Enregistrer le dessin', cls: 'primary', onClick: () => n.__draw.apply(d) }] : ['sp', ...(n.tulipEdited ? [{ label: 'Revenir à la tulipe automatique', cls: 'danger', onClick: () => revert() }] : []), { label: 'Annuler' }, { label: 'Enregistrer', cls: 'primary', onClick: () => confirmSave() }], n.__draw ? { noEsc: false, onCancel: () => n.__draw.cancel() } : { noEsc: false });
   m.classList.add('tulmodal');
   const bg = m.querySelector('#tulBg'), ov = m.querySelector('#tulOv'), hint = m.querySelector('#tulHint');
   const paint = () => {
@@ -6868,6 +6872,19 @@ async function importSymbol(file) {      // image → PNG de 160 px max, fond bl
   regMySyms({ [k]: { l, w, h, d: cv.toDataURL('image/png') } }); saveMySyms(); save();
   return k;
 }
+/* ---------- Description d'un waypoint : blocs mélangés texte / image (collée, importée ou dessinée façon tulipe) ---------- */
+const WB_MAX = 1000;          // côté maxi (px) des images collées ou importées
+function wbImage(blob) {      // image → JPEG réduit (data URL)
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(blob), im = new Image();
+    im.onload = () => { const k = Math.min(1, WB_MAX / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.82)); };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error(gpsOffT('image illisible', 'unreadable image'))); };
+    im.src = u;
+  });
+}
+const wbText = b => (b || []).filter(x => x.t === 't' && x.v && x.v.trim()).map(x => x.v.replace(/\s+$/, '')).join('\n\n');
+const wbHasImg = w => !!(w && w.descB && w.descB.some(x => x.t === 'i'));
+const wbBlank = () => ({ R: 40, sq: 1, kind: 'manual', reset: false, route: [{ p: [0, -30], c: 'track' }, { p: [0, 10], c: 'track' }], others: [] });      // tulipe vide servant de feuille de dessin
 function editNote(id, isNew) {
   const n = S.notes.find(x => x.id === id); if (!n) return;
   normNote(n);
@@ -6929,8 +6946,10 @@ function editNote(id, isNew) {
       <div class="fld" id="eDurF"><label for="eDur">Durée de neutralisation (min)</label><input id="eDur" type="number" min="0" value="${wp.dur || ''}"></div>
       <div class="fld" id="eWpSpF"><label for="eWpSp">Vitesse maxi (km/h, facultatif)</label><input id="eWpSp" type="number" min="1" value="${wp.speed || ''}"></div>
     </div>
-    <div id="eWdescF"><label class="chk"><input type="checkbox" id="eWdescOn"${wp.desc && !wp.descOff ? ' checked' : ''}> ${gpsOffT('Afficher une description quand ce waypoint est validé (dans le lecteur)', 'Show a description when this waypoint is validated (in the reader)')} ${nsTag()}</label>
-      <div class="fld" id="eWdescT"><textarea id="eWdesc" rows="7" placeholder="${gpsOffT('Texte libre, sans limite : consigne, énigme, indice… À lire à l’arrêt.', 'Free text, no limit: instruction, riddle, clue… To read when stopped.')}">${esc(wp.desc || '')}</textarea></div></div>
+    <div id="eWdescF"><label class="chk"><input type="checkbox" id="eWdescOn"${(wp.desc || wbHasImg(wp)) && !wp.descOff ? ' checked' : ''}> ${gpsOffT('Afficher une description quand ce waypoint est validé (dans le lecteur)', 'Show a description when this waypoint is validated (in the reader)')} ${nsTag()}</label>
+      <div class="fld" id="eWdescT"><div id="eWB"></div>
+        <div class="wbbar"><button type="button" class="mbtn sm" id="eWbT">＋ ${gpsOffT('Texte', 'Text')}</button><button type="button" class="mbtn sm" id="eWbP">📋 ${gpsOffT('Coller une image', 'Paste an image')}</button><button type="button" class="mbtn sm" id="eWbI">🖼️ ${gpsOffT('Importer une image', 'Import an image')}</button><button type="button" class="mbtn sm" id="eWbD">✏️ ${gpsOffT('Dessiner', 'Draw')}</button><input type="file" id="eWbF" accept="image/*" multiple style="display:none"></div>
+        <div class="help" id="eWbSz">${gpsOffT('Mélange du texte et des images dans l’ordre voulu (consigne, énigme, indice, capture, croquis de chemins…). Ctrl+V colle aussi une capture d’écran. À lire à l’arrêt, sans limite.', 'Mix text and images in any order (instruction, riddle, clue, screenshot, sketch of paths…). Ctrl+V also pastes a screenshot. To read when stopped, no limit.')}</div></div></div>
     <div class="help">Rayons du tableau FIM proposés par défaut (ouverture vide = WP toujours visible ou jamais ouvert), modifiables selon le règlement de ton épreuve.</div>
     </div>
     <div class="enp" data-p="3">
@@ -6953,7 +6972,8 @@ function editNote(id, isNew) {
       if (!t) n.wp = null;
       else {
         n.wp = { type: t, name: $('#eName').value.trim() };
-        const wd = $('#eWdesc').value.replace(/\s+$/, ''); if (wd.trim()) { n.wp.desc = wd; if (!$('#eWdescOn').checked) n.wp.descOff = true; }      // texte gardé même si la case est décochée
+        const wdb = wbClean(), wd = wbText(wdb), wi = wdb.some(x => x.t === 'i');
+        if (wd.trim() || wi) { n.wp.desc = wd; if (wi) n.wp.descB = wdb; if (!$('#eWdescOn').checked) n.wp.descOff = true; }      // texte et images gardés même si la case est décochée
         if (isRadiusWP(t)) { const o = parseInt($('#eOpen').value, 10), c = parseInt($('#eClear').value, 10); if (o > 0) n.wp.open = o; if (c > 0) n.wp.clear = c; }
         if (t === 'dn') { const d = parseInt($('#eDur').value, 10); if (d >= 0) n.wp.dur = d; }
         if (/^(dss|dt|ch)$/.test(t)) { const v = parseInt($('#eLim').value, 10); if (v > 0) n.wp.limit = v; }
@@ -7122,7 +7142,41 @@ function editNote(id, isNew) {
   $('#eLexSel').onclick = e => { const b = e.target.closest('button[data-k]'); if (!b) return; lexSel.splice(lexSel.indexOf(b.dataset.k), 1); renderLex(); renderStage(); };
   renderLex(); renderStage();
   $('#eZone').addEventListener('change', () => upd());
-  $('#eWdescOn').addEventListener('change', () => { upd(); if ($('#eWdescOn').checked) $('#eWdesc').focus(); });
+  // blocs de la description (texte / image)
+  let wb = wp.descB && wp.descB.length ? JSON.parse(JSON.stringify(wp.descB)) : wp.desc ? [{ t: 't', v: wp.desc }] : [];
+  function wbClean() { return wb.filter(x => x.t === 'i' || (x.v && x.v.trim())).map(x => x.t === 'i' ? { t: 'i', d: x.d } : { t: 't', v: x.v.replace(/\s+$/, '') }); }
+  const wbRender = focusLast => {
+    if (!wb.length) wb.push({ t: 't', v: '' });
+    $('#eWB').innerHTML = wb.map((b, i) => `<div class="wb" data-i="${i}"><div class="wbc">${b.t === 'i' ? `<img src="${b.d}" alt="">` : `<textarea rows="4" data-i="${i}" placeholder="${gpsOffT('Texte libre : consigne, énigme, indice…', 'Free text: instruction, riddle, clue…')}">${esc(b.v)}</textarea>`}</div><div class="wbk"><button type="button" data-a="up" title="${gpsOffT('Monter', 'Up')}"${i ? '' : ' disabled'}>▲</button><button type="button" data-a="dn" title="${gpsOffT('Descendre', 'Down')}"${i < wb.length - 1 ? '' : ' disabled'}>▼</button><button type="button" data-a="rm" title="${gpsOffT('Supprimer', 'Delete')}">✕</button></div></div>`).join('');
+    const ni = wb.filter(x => x.t === 'i'), kb = Math.round(ni.reduce((a, x) => a + x.d.length * 0.75, 0) / 1024), sz = $('#eWbSz');
+    sz.dataset.base = sz.dataset.base || sz.textContent;
+    sz.textContent = sz.dataset.base + (ni.length ? ' ' + gpsOffT(ni.length + ' image(s), environ ' + kb + ' Ko dans le GPX.', ni.length + ' image(s), about ' + kb + ' KB in the GPX.') : '');
+    if (focusLast) { const t = $('#eWB').querySelectorAll('textarea'); if (t.length) t[t.length - 1].focus(); }
+  };
+  const wbAdd = async blobs => { for (const b of blobs) { try { wb.push({ t: 'i', d: await wbImage(b) }); } catch (e) { toast(e.message || String(e), 'err'); } } wbRender(); };
+  $('#eWB').addEventListener('input', e => { const t = e.target.closest('textarea[data-i]'); if (t) wb[+t.dataset.i].v = t.value; });
+  $('#eWB').addEventListener('click', e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return; const i = +b.closest('.wb').dataset.i;
+    if (b.dataset.a === 'rm') wb.splice(i, 1); else { const j = b.dataset.a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= wb.length) return; [wb[i], wb[j]] = [wb[j], wb[i]]; }
+    wbRender();
+  });
+  $('#eWbT').onclick = () => { wb.push({ t: 't', v: '' }); wbRender(true); };
+  $('#eWbI').onclick = () => $('#eWbF').click();
+  $('#eWbF').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) wbAdd(f); };
+  $('#eWbP').onclick = async () => {
+    try { const items = await navigator.clipboard.read(), bl = []; for (const it of items) { const ty = it.types.find(t => t.indexOf('image/') === 0); if (ty) bl.push(await it.getType(ty)); } if (bl.length) wbAdd(bl); else toast(gpsOffT('Aucune image dans le presse-papiers.', 'No image in the clipboard.'), 'err'); }
+    catch (_) { toast(gpsOffT('Impossible de lire le presse-papiers : clique dans la description et fais Ctrl+V.', 'Cannot read the clipboard: click in the description and press Ctrl+V.'), 'err'); }
+  };
+  m.addEventListener('paste', e => { const f = [...(e.clipboardData ? e.clipboardData.items : [])].filter(i => i.type.indexOf('image/') === 0).map(i => i.getAsFile()).filter(Boolean); if (!f.length || !$('#eWdescOn').checked) return; e.preventDefault(); wbAdd(f); });
+  $('#eWbD').onclick = () => {      // dessin : l'éditeur de tulipe sur une feuille vide, puis retour à cette fenêtre
+    m.querySelector('.mbtn.primary').click();
+    if (!n.wp) return;
+    const back = () => { editNote(n.id); setTimeout(() => { const b = document.querySelector('#enTabs button[data-t="2"]'); if (b) b.click(); }, 30); };
+    const fk = { id: 'wdraw', tulip: wbBlank(), __draw: { cancel: back, apply: async d => { try { const url = await svgToPNG(tulipSVG(d, 500), 500, 500), cur = n.wp.descB && n.wp.descB.length ? n.wp.descB : n.wp.desc ? [{ t: 't', v: n.wp.desc }] : []; n.wp.descB = cur.concat([{ t: 'i', d: url }]); n.wp.desc = wbText(n.wp.descB); delete n.wp.descOff; renderAll(); } catch (e) { toast(e.message || String(e), 'err'); } back(); } } };
+    tulipEditor(fk);
+  };
+  wbRender();
+  $('#eWdescOn').addEventListener('change', () => { upd(); if ($('#eWdescOn').checked) { const t = $('#eWB').querySelector('textarea'); if (t) t.focus(); } });
   $('#eWp').addEventListener('change', () => { const t = $('#eWp').value; if (isRadiusWP(t)) { $('#eOpen').value = WP_DEF[t][0] || ''; $('#eClear').value = WP_DEF[t][1] || ''; } upd(); });
   upd();
   setTimeout(() => { const ta = m.querySelector('#eText'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 30);
@@ -7438,7 +7492,11 @@ async function buildGPX(onProg, mode, opts) {
       if (z === 'dz' || z === 'fzdz') { ex.push(`<openrally:dz${attrs(o, c)}/>`); if (n.zone.speed) speed = n.zone.speed; }
     }
     if (speed) ex.push(`<openrally:speed>${speed}</openrally:speed>`);
-    if (n.wp && n.wp.desc && n.wp.desc.trim() && !n.wp.descOff) ex.push(`<rbgen:wpdesc><![CDATA[${n.wp.desc.replace(/\]\]>/g, ']]]]><![CDATA[>')}]]></rbgen:wpdesc>`);      // texte à lire dans le lecteur quand le waypoint est validé
+    if (n.wp && !n.wp.descOff && ((n.wp.desc || '').trim() || wbHasImg(n.wp))) {      // description à lire dans le lecteur quand le waypoint est validé
+      const cd = t => `<![CDATA[${String(t).replace(/\]\]>/g, ']]]]><![CDATA[>')}]]>`;
+      if ((n.wp.desc || '').trim()) ex.push(`<rbgen:wpdesc>${cd(n.wp.desc)}</rbgen:wpdesc>`);      // texte seul (lecteurs sans images)
+      if (wbHasImg(n.wp)) ex.push('<rbgen:wpblocks>' + n.wp.descB.map(b => { if (b.t === 'i') { const mm = /^data:([^;]+);base64,(.*)$/.exec(b.d || ''); return mm ? `<rbgen:img mime="${mm[1]}">${mm[2]}</rbgen:img>` : ''; } return b.v && b.v.trim() ? `<rbgen:text>${cd(b.v)}</rbgen:text>` : ''; }).join('') + '</rbgen:wpblocks>');      // texte et images dans l'ordre
+    }
     if (n.fuel) ex.push('<openrally:fuel/>');
     o.push(`  <wpt lat="${n.lat.toFixed(6)}" lon="${n.lon.toFixed(6)}">\n    <name>${i + 1}</name>\n    <desc>${xmlEsc((n.text || '').replace(/\n/g, ' / '))}</desc>\n    <extensions>\n      ${ex.join('\n      ')}\n    </extensions>\n  </wpt>`);
   }
@@ -7479,8 +7537,8 @@ async function exportGPX() {
     const mode = (m.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rid = (m.querySelector('#xReg') || {}).value || '', l = [];
     if (mode === 'proj') l.push(gpsOffT('le projet (pour rouvrir le roadbook dans le générateur)', 'the project (to reopen the roadbook in the generator)'));
     if (rid) l.push(gpsOffT('le règlement particulier « ' + esc((rall.find(p => p.id === rid) || {}).name || '') + ' »', 'the special regulations “' + esc((rall.find(p => p.id === rid) || {}).name || '') + '”'));
-    const nd = S.notes.filter(n => n.wp && n.wp.desc && n.wp.desc.trim() && !n.wp.descOff).length;
-    if (nd) l.push(gpsOffT(nd + ' description(s) de waypoint affichée(s) à la validation', nd + ' waypoint description(s) shown on validation'));
+    const nd = S.notes.filter(n => n.wp && !n.wp.descOff && ((n.wp.desc || '').trim() || wbHasImg(n.wp))).length, ni = S.notes.reduce((a, n) => a + (n.wp && !n.wp.descOff && wbHasImg(n.wp) ? n.wp.descB.filter(b => b.t === 'i').length : 0), 0);
+    if (nd) l.push(gpsOffT(nd + ' description(s) de waypoint affichée(s) à la validation' + (ni ? ' (dont ' + ni + ' image(s))' : ''), nd + ' waypoint description(s) shown on validation' + (ni ? ' (' + ni + ' image(s))' : '')));
     const b = m.querySelector('#xNs'); if (!b) return;
     b.style.display = l.length ? '' : 'none';
     b.innerHTML = l.length ? '⚠ ' + gpsOffT('<b>Hors standard OpenRally GPX</b> : ce fichier contient ' + l.join(', ') + '. Seul ton lecteur de roadbook sait le lire ; les autres applications l’ignorent.', '<b>Not standard OpenRally GPX</b>: this file contains ' + l.join(', ') + '. Only your roadbook reader can read it; other apps ignore it.') : '';

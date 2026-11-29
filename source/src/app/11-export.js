@@ -88,7 +88,11 @@ async function buildGPX(onProg, mode, opts) {
       if (z === 'dz' || z === 'fzdz') { ex.push(`<openrally:dz${attrs(o, c)}/>`); if (n.zone.speed) speed = n.zone.speed; }
     }
     if (speed) ex.push(`<openrally:speed>${speed}</openrally:speed>`);
-    if (n.wp && n.wp.desc && n.wp.desc.trim() && !n.wp.descOff) ex.push(`<rbgen:wpdesc><![CDATA[${n.wp.desc.replace(/\]\]>/g, ']]]]><![CDATA[>')}]]></rbgen:wpdesc>`);      // texte à lire dans le lecteur quand le waypoint est validé
+    if (n.wp && !n.wp.descOff && ((n.wp.desc || '').trim() || wbHasImg(n.wp))) {      // description à lire dans le lecteur quand le waypoint est validé
+      const cd = t => `<![CDATA[${String(t).replace(/\]\]>/g, ']]]]><![CDATA[>')}]]>`;
+      if ((n.wp.desc || '').trim()) ex.push(`<rbgen:wpdesc>${cd(n.wp.desc)}</rbgen:wpdesc>`);      // texte seul (lecteurs sans images)
+      if (wbHasImg(n.wp)) ex.push('<rbgen:wpblocks>' + n.wp.descB.map(b => { if (b.t === 'i') { const mm = /^data:([^;]+);base64,(.*)$/.exec(b.d || ''); return mm ? `<rbgen:img mime="${mm[1]}">${mm[2]}</rbgen:img>` : ''; } return b.v && b.v.trim() ? `<rbgen:text>${cd(b.v)}</rbgen:text>` : ''; }).join('') + '</rbgen:wpblocks>');      // texte et images dans l'ordre
+    }
     if (n.fuel) ex.push('<openrally:fuel/>');
     o.push(`  <wpt lat="${n.lat.toFixed(6)}" lon="${n.lon.toFixed(6)}">\n    <name>${i + 1}</name>\n    <desc>${xmlEsc((n.text || '').replace(/\n/g, ' / '))}</desc>\n    <extensions>\n      ${ex.join('\n      ')}\n    </extensions>\n  </wpt>`);
   }
@@ -129,8 +133,8 @@ async function exportGPX() {
     const mode = (m.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rid = (m.querySelector('#xReg') || {}).value || '', l = [];
     if (mode === 'proj') l.push(gpsOffT('le projet (pour rouvrir le roadbook dans le générateur)', 'the project (to reopen the roadbook in the generator)'));
     if (rid) l.push(gpsOffT('le règlement particulier « ' + esc((rall.find(p => p.id === rid) || {}).name || '') + ' »', 'the special regulations “' + esc((rall.find(p => p.id === rid) || {}).name || '') + '”'));
-    const nd = S.notes.filter(n => n.wp && n.wp.desc && n.wp.desc.trim() && !n.wp.descOff).length;
-    if (nd) l.push(gpsOffT(nd + ' description(s) de waypoint affichée(s) à la validation', nd + ' waypoint description(s) shown on validation'));
+    const nd = S.notes.filter(n => n.wp && !n.wp.descOff && ((n.wp.desc || '').trim() || wbHasImg(n.wp))).length, ni = S.notes.reduce((a, n) => a + (n.wp && !n.wp.descOff && wbHasImg(n.wp) ? n.wp.descB.filter(b => b.t === 'i').length : 0), 0);
+    if (nd) l.push(gpsOffT(nd + ' description(s) de waypoint affichée(s) à la validation' + (ni ? ' (dont ' + ni + ' image(s))' : ''), nd + ' waypoint description(s) shown on validation' + (ni ? ' (' + ni + ' image(s))' : '')));
     const b = m.querySelector('#xNs'); if (!b) return;
     b.style.display = l.length ? '' : 'none';
     b.innerHTML = l.length ? '⚠ ' + gpsOffT('<b>Hors standard OpenRally GPX</b> : ce fichier contient ' + l.join(', ') + '. Seul ton lecteur de roadbook sait le lire ; les autres applications l’ignorent.', '<b>Not standard OpenRally GPX</b>: this file contains ' + l.join(', ') + '. Only your roadbook reader can read it; other apps ignore it.') : '';
