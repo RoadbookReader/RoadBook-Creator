@@ -47,16 +47,30 @@ function importWptGPX(txt, fileName) {
     const dz = at('dz'), fz = at('fz');
     if (dz || fz) n.zone = { type: dz && fz ? 'fzdz' : dz ? 'dz' : 'fz', speed: sp || undefined };
     if (r.desc && !(n.imgN)) n.text = r.desc;
+    if (n.wp) {      // description du waypoint (hors standard : <rbgen:wpdesc> et <rbgen:wpblocks>)
+      const wd = r.g('wpdesc'), wbk = r.g('wpblocks');
+      if (wd && wd.textContent.trim()) n.wp.desc = wd.textContent;
+      if (wbk) {
+        const bl = Array.from(wbk.children).map(c => c.localName === 'img' && c.textContent.trim() ? { t: 'i', d: 'data:' + (c.getAttribute('mime') || 'image/png') + ';base64,' + c.textContent.trim() } : c.localName === 'text' && c.textContent.trim() ? { t: 't', v: c.textContent } : null).filter(Boolean);
+        if (bl.length) n.wp.descB = bl;
+      }
+    }
     out.push(n);
   });
   const md = doc.getElementsByTagNameNS('*', 'metadata')[0], mn = md && Array.from(md.children).find(c => c.localName === 'name');
-  return { notes: out, ll, name: mn && mn.textContent.trim() || fileName.replace(/\.gpx$/i, ''), nImg: out.filter(n => n.imgT || n.imgN).length, skipped: rows.length - R.length };
+  const marks = [];
+  for (const w of Array.from(doc.getElementsByTagNameNS('*', 'wpt'))) {      // marqueurs de la carte (type « Marqueur »)
+    const ty = first(w, 'type'); if (!ty || ty.textContent.trim() !== 'Marqueur') continue;
+    const sy = ((first(w, 'sym') || {}).textContent || '').trim(), ic = MARK_ICONS.find(x => x[2] === sy) || MARK_ICONS[MARK_ICONS.length - 1];
+    marks.push({ id: Date.now() + marks.length, lat: num(w.getAttribute('lat')), lon: num(w.getAttribute('lon')), icon: ic[0], name: ((first(w, 'name') || {}).textContent || '').trim(), desc: ((first(w, 'desc') || {}).textContent || '').trim() });
+  }
+  return { marks, rules: regFromXml(doc), notes: out, ll, name: fileBase({ name: fileName }) || mn && mn.textContent.trim() || 'Mon roadbook', nImg: out.filter(n => n.imgT || n.imgN).length, skipped: rows.length - R.length };
 }
 function applyWptImport(r) {
   if (drawing) setDrawing(false);
   S.stages = []; S.ele = null; S.marks = []; if (S.timing) S.timing.ss = {}; renderMarks();
   S.src = 'gpx'; S.ctrl = []; S.segs = []; S.stale = false; S.sel = null; S.nextId = r.notes.length + 1;
   S.name = r.name; $('#rbName').value = S.name;
-  setTrack(r.ll, true); S.notes = r.notes;
+  setTrack(r.ll, true); S.notes = r.notes; if (r.marks) S.marks = r.marks; regApplyImported(r.rules);
   HIST.length = 0; renderAll(); renderTrack(true); setDirty(false);
 }

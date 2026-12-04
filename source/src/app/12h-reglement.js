@@ -40,6 +40,22 @@ function regXml(p) {                                             // bloc GPX ; p
   o.push('      </rbgen:rules>');
   return o.join('\n');
 }
+function regFromXml(doc) {      // relit <rbgen:rules> d'un GPX (inverse de regXml) ; null si absent ou profil FIM préréglé
+  const el = doc.getElementsByTagNameNS('*', 'rules')[0]; if (!el || el.getAttribute('builtin')) return null;
+  const kids = ln => Array.from(el.children).filter(c => c.localName === ln), at = (e, k) => e.getAttribute(k);
+  const p = { id: 'p' + Date.now().toString(36), name: at(el, 'name') || 'Règlement', desc: (kids('desc')[0] || {}).textContent || '', res: at(el, 'result') === 'time' ? 'time' : 'pts', k: regNum(at(el, 'ptsPerMin'), 1), sp: { m: 'none', k: 1 }, spd: 'none', rows: {} };
+  const sp = kids('special')[0]; if (sp) p.sp = { m: at(sp, 'mode') === 'points' ? 'pts' : 'time', k: regNum(at(sp, 'ptsPerMin'), 1) };
+  const sd = kids('speed')[0]; if (sd) { p.spd = at(sd, 'mode') === 'points' ? 'pts' : 'time'; if (at(sd, 'ptsPerMin')) p.spdk = regNum(at(sd, 'ptsPerMin'), 1); }
+  const ds = kids('distance')[0]; if (ds) p.dist = { on: true, x: regNum(at(ds, 'points')), y: regNum(at(ds, 'per')), scope: at(ds, 'scope') === 'special' ? 'special' : 'all' };
+  for (const w of kids('wp')) { const t = at(w, 'type'); if (!t) continue; p.rows[t] = { mu: at(w, 'miss') === 'points' ? 'pts' : at(w, 'miss') ? 'time' : 'none', mv: regNum(at(w, 'value')), ar: at(w, 'timing') || 'none', tol: regNum(at(w, 'tol')) }; }
+  return p;
+}
+function regApplyImported(p) {      // ajoute le règlement lu dans un GPX à ta liste (jamais d'écrasement) et le sélectionne
+  if (!p) return;
+  const st = regLoad(), same = st.list.find(y => y.name === p.name);
+  if (same) { st.sel = same.id; } else { st.list.push(p); st.sel = p.id; }
+  regSave(st);
+}
 function regExport(st) {                                         // tous les profils personnels (le profil FIM préréglé est fourni par le générateur)
   if (!st.list.length) return toast(gpsOffT('Aucun règlement à exporter.', 'No regulations to export.'), 'err');
   const d = new Date(), z = x => String(x).padStart(2, '0');

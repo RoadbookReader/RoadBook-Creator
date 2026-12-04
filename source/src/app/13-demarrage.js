@@ -9,6 +9,8 @@ async function readFileText(file) {
   }
   return new TextDecoder().decode(buf);
 }
+const fileBase = f => f.name.replace(/\.(gpx|json|xml)$/i, '').replace(/\s*\(\d+\)$/, '').replace(/_+/g, ' ').trim();      // nom du fichier, sans extension ni « (2) » du navigateur
+const nameOr = (o, file) => { const n = (o.name || '').trim(); return !n || /^(Mon roadbook|trace)$/i.test(n) ? fileBase(file) : n; };
 async function loadFile(file) {
   try {
     const txt = await readFileText(file);
@@ -17,7 +19,7 @@ async function loadFile(file) {
       if (o && o.type === 'rbgen-osm') { await importOsm(o); return; }
       if (!o || !o.ll) throw new Error('Projet illisible.');
       if (drawing) setDrawing(false);
-      restore(o); $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(false);
+      restore(o); S.name = nameOr(o, file); $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(false);
       toast('Projet ouvert.', 'ok'); return;
     }
     if (txt.includes('rbgen:project')) {      // GPX exporté « avec projet » : on rouvre le roadbook complet
@@ -25,7 +27,7 @@ async function loadFile(file) {
         const el = new DOMParser().parseFromString(txt, 'application/xml').getElementsByTagNameNS('*', 'project')[0];
         const bin = Uint8Array.from(atob(el.textContent.trim()), c => c.charCodeAt(0));
         const o = JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
-        if (o && o.ll) { if (drawing) setDrawing(false); restore(o); $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(false); toast('Roadbook rouvert avec son projet.', 'ok'); return; }
+        if (o && o.ll) { if (drawing) setDrawing(false); restore(o); S.name = nameOr(o, file); $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(false); toast('Roadbook rouvert avec son projet.', 'ok'); return; }
       } catch (e) { console.warn('projet du GPX illisible', e); }
     }
     const g = parseGPX(txt);
@@ -37,12 +39,31 @@ async function loadFile(file) {
       if (!ok) return;
       applyWptImport(r); toast(gpsOffT(`${r.notes.length} notes importées (tracé provisoire).`, `${r.notes.length} notes imported (provisional track).`), 'ok'); return;
     }
+    if (g.ll.length >= 2 && g.trks.length <= 1) {      // GPX du générateur avec ses waypoints : proposer de les reprendre (notes, descriptions, images, PDF, marqueurs, règlement)
+      let r = null; try { r = importWptGPX(txt, file.name); } catch (_) { }
+      if (r && r.notes.length) {
+        const nd = r.notes.filter(n => n.wp && (n.wp.desc || n.wp.descB)).length;
+        const ok = await new Promise(res => openModal(gpsOffT('Reprendre les notes du GPX ?', 'Bring in the notes from this GPX?'), gpsOffT(
+          `<p>Ce GPX contient la trace <b>et ${r.notes.length} waypoints</b>${nd ? ` (dont <b>${nd}</b> avec description, images ou PDF)` : ''}${r.marks.length ? `, ${r.marks.length} marqueur(s)` : ''}${r.rules ? ', un règlement particulier' : ''}.</p><p>Les reprendre avec la trace ? « Trace seule » ne charge que le tracé.</p>`,
+          `<p>This GPX contains the track <b>and ${r.notes.length} waypoints</b>${nd ? ` (<b>${nd}</b> with description, images or PDF)` : ''}${r.marks.length ? `, ${r.marks.length} marker(s)` : ''}${r.rules ? ', a special regulation' : ''}.</p><p>Bring them in with the track? “Track only” loads just the line.</p>`),
+          [{ label: gpsOffT('Trace seule', 'Track only'), onClick: () => res(false) }, { label: gpsOffT('Reprendre les notes', 'Bring in notes'), cls: 'primary', onClick: () => res(true) }]));
+        if (ok) {
+          if (drawing) setDrawing(false);
+          S.stages = []; S.ele = null; S.marks = []; if (S.timing) S.timing.ss = {}; renderMarks();
+          S.src = 'gpx'; S.ctrl = []; S.segs = []; S.stale = false; S.sel = null; S.nextId = r.notes.length + 1;
+          S.name = fileBase(file) || g.name || 'Mon roadbook'; $('#rbName').value = S.name;
+          setTrack(g.ll, true); S.notes = r.notes; S.marks = r.marks; regApplyImported(r.rules);
+          HIST.length = 0; renderAll(); renderTrack(true); setDirty(false);
+          toast(gpsOffT(`Trace et ${r.notes.length} notes reprises.`, `Track and ${r.notes.length} notes brought in.`), 'ok'); return;
+        }
+      }
+    }
     if (g.ll.length < 2) throw new Error(g.wpts ? 'Ce GPX ne contient que des waypoints, pas de trace (trk). Utilise un GPX avec la trace du parcours, ou dessine-le.' : 'Aucune trace trouvée dans ce fichier.');
     if (g.trks.length > 1) { const pk = await pickTrack(g); if (!pk) return; g.ll = pk.ll; if (pk.name) g.name = pk.name; }
     if (drawing) setDrawing(false);
     S.stages = []; S.ele = null; S.marks = []; if (S.timing) S.timing.ss = {}; renderMarks();
     S.src = 'gpx'; S.ctrl = []; S.segs = []; S.notes = []; S.stale = false; S.sel = null;
-    S.name = g.name || file.name.replace(/\.gpx$/i, ''); $('#rbName').value = S.name;
+    S.name = fileBase(file) || g.name || 'Mon roadbook'; $('#rbName').value = S.name;
     setTrack(g.ll, true); renderAll(); renderTrack(true);
     toast(`Trace chargée : ${kmFr(T.L)} km. Clique sur « Générer le roadbook ».`, 'ok');
   } catch (e) { openModal('Fichier non reconnu', esc(e.message || e), [{ label: 'OK', cls: 'primary' }]); }

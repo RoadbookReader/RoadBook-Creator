@@ -1067,7 +1067,7 @@ body.dragNote .leaflet-tooltip{display:none}
   <header>
     <div class="brand">
       <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="7" fill="#e39b2d"/><circle cx="20" cy="31" r="3.4" fill="#1b1a17"/><path d="M20 31 V18 L29 11" stroke="#1b1a17" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24.6 8.2 L32.6 8.2 L30.4 15.6 Z" fill="#1b1a17"/><path d="M20 18 L10 12" stroke="#1b1a17" stroke-width="2" fill="none"/></svg>
-      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261129.2124</small></div>
+      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261204.1841</small></div>
     </div>
     <input id="rbName" type="text" value="Mon roadbook" title="Nom du roadbook" aria-label="Nom du roadbook">
     <div class="tools">
@@ -1111,7 +1111,7 @@ body.dragNote .leaflet-tooltip{display:none}
             <button data-act="help">❓ Aide</button>
             <button data-act="manual">📖 Manuel d'utilisation</button>
           </div>
-          <div class="ver">Version v0.261129.2124 · VERSION DE TEST</div>
+          <div class="ver">Version v0.261204.1841 · VERSION DE TEST</div>
         </div>
       </div>
     </div>
@@ -8327,6 +8327,22 @@ function regXml(p) {                                             // bloc GPX ; p
   o.push('      </rbgen:rules>');
   return o.join('\n');
 }
+function regFromXml(doc) {      // relit <rbgen:rules> d'un GPX (inverse de regXml) ; null si absent ou profil FIM préréglé
+  const el = doc.getElementsByTagNameNS('*', 'rules')[0]; if (!el || el.getAttribute('builtin')) return null;
+  const kids = ln => Array.from(el.children).filter(c => c.localName === ln), at = (e, k) => e.getAttribute(k);
+  const p = { id: 'p' + Date.now().toString(36), name: at(el, 'name') || 'Règlement', desc: (kids('desc')[0] || {}).textContent || '', res: at(el, 'result') === 'time' ? 'time' : 'pts', k: regNum(at(el, 'ptsPerMin'), 1), sp: { m: 'none', k: 1 }, spd: 'none', rows: {} };
+  const sp = kids('special')[0]; if (sp) p.sp = { m: at(sp, 'mode') === 'points' ? 'pts' : 'time', k: regNum(at(sp, 'ptsPerMin'), 1) };
+  const sd = kids('speed')[0]; if (sd) { p.spd = at(sd, 'mode') === 'points' ? 'pts' : 'time'; if (at(sd, 'ptsPerMin')) p.spdk = regNum(at(sd, 'ptsPerMin'), 1); }
+  const ds = kids('distance')[0]; if (ds) p.dist = { on: true, x: regNum(at(ds, 'points')), y: regNum(at(ds, 'per')), scope: at(ds, 'scope') === 'special' ? 'special' : 'all' };
+  for (const w of kids('wp')) { const t = at(w, 'type'); if (!t) continue; p.rows[t] = { mu: at(w, 'miss') === 'points' ? 'pts' : at(w, 'miss') ? 'time' : 'none', mv: regNum(at(w, 'value')), ar: at(w, 'timing') || 'none', tol: regNum(at(w, 'tol')) }; }
+  return p;
+}
+function regApplyImported(p) {      // ajoute le règlement lu dans un GPX à ta liste (jamais d'écrasement) et le sélectionne
+  if (!p) return;
+  const st = regLoad(), same = st.list.find(y => y.name === p.name);
+  if (same) { st.sel = same.id; } else { st.list.push(p); st.sel = p.id; }
+  regSave(st);
+}
 function regExport(st) {                                         // tous les profils personnels (le profil FIM préréglé est fourni par le générateur)
   if (!st.list.length) return toast(gpsOffT('Aucun règlement à exporter.', 'No regulations to export.'), 'err');
   const d = new Date(), z = x => String(x).padStart(2, '0');
@@ -8472,17 +8488,31 @@ function importWptGPX(txt, fileName) {
     const dz = at('dz'), fz = at('fz');
     if (dz || fz) n.zone = { type: dz && fz ? 'fzdz' : dz ? 'dz' : 'fz', speed: sp || undefined };
     if (r.desc && !(n.imgN)) n.text = r.desc;
+    if (n.wp) {      // description du waypoint (hors standard : <rbgen:wpdesc> et <rbgen:wpblocks>)
+      const wd = r.g('wpdesc'), wbk = r.g('wpblocks');
+      if (wd && wd.textContent.trim()) n.wp.desc = wd.textContent;
+      if (wbk) {
+        const bl = Array.from(wbk.children).map(c => c.localName === 'img' && c.textContent.trim() ? { t: 'i', d: 'data:' + (c.getAttribute('mime') || 'image/png') + ';base64,' + c.textContent.trim() } : c.localName === 'text' && c.textContent.trim() ? { t: 't', v: c.textContent } : null).filter(Boolean);
+        if (bl.length) n.wp.descB = bl;
+      }
+    }
     out.push(n);
   });
   const md = doc.getElementsByTagNameNS('*', 'metadata')[0], mn = md && Array.from(md.children).find(c => c.localName === 'name');
-  return { notes: out, ll, name: mn && mn.textContent.trim() || fileName.replace(/\.gpx$/i, ''), nImg: out.filter(n => n.imgT || n.imgN).length, skipped: rows.length - R.length };
+  const marks = [];
+  for (const w of Array.from(doc.getElementsByTagNameNS('*', 'wpt'))) {      // marqueurs de la carte (type « Marqueur »)
+    const ty = first(w, 'type'); if (!ty || ty.textContent.trim() !== 'Marqueur') continue;
+    const sy = ((first(w, 'sym') || {}).textContent || '').trim(), ic = MARK_ICONS.find(x => x[2] === sy) || MARK_ICONS[MARK_ICONS.length - 1];
+    marks.push({ id: Date.now() + marks.length, lat: num(w.getAttribute('lat')), lon: num(w.getAttribute('lon')), icon: ic[0], name: ((first(w, 'name') || {}).textContent || '').trim(), desc: ((first(w, 'desc') || {}).textContent || '').trim() });
+  }
+  return { marks, rules: regFromXml(doc), notes: out, ll, name: fileBase({ name: fileName }) || mn && mn.textContent.trim() || 'Mon roadbook', nImg: out.filter(n => n.imgT || n.imgN).length, skipped: rows.length - R.length };
 }
 function applyWptImport(r) {
   if (drawing) setDrawing(false);
   S.stages = []; S.ele = null; S.marks = []; if (S.timing) S.timing.ss = {}; renderMarks();
   S.src = 'gpx'; S.ctrl = []; S.segs = []; S.stale = false; S.sel = null; S.nextId = r.notes.length + 1;
   S.name = r.name; $('#rbName').value = S.name;
-  setTrack(r.ll, true); S.notes = r.notes;
+  setTrack(r.ll, true); S.notes = r.notes; if (r.marks) S.marks = r.marks; regApplyImported(r.rules);
   HIST.length = 0; renderAll(); renderTrack(true); setDirty(false);
 }
 /* ---------- Case de description du roadbook : importer un PDF (une image par page) ou des images ---------- */
@@ -8512,6 +8542,8 @@ async function readFileText(file) {
   }
   return new TextDecoder().decode(buf);
 }
+const fileBase = f => f.name.replace(/\.(gpx|json|xml)$/i, '').replace(/\s*\(\d+\)$/, '').replace(/_+/g, ' ').trim();      // nom du fichier, sans extension ni « (2) » du navigateur
+const nameOr = (o, file) => { const n = (o.name || '').trim(); return !n || /^(Mon roadbook|trace)$/i.test(n) ? fileBase(file) : n; };
 async function loadFile(file) {
   try {
     const txt = await readFileText(file);
@@ -8520,7 +8552,7 @@ async function loadFile(file) {
       if (o && o.type === 'rbgen-osm') { await importOsm(o); return; }
       if (!o || !o.ll) throw new Error('Projet illisible.');
       if (drawing) setDrawing(false);
-      restore(o); $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(false);
+      restore(o); S.name = nameOr(o, file); $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(false);
       toast('Projet ouvert.', 'ok'); return;
     }
     if (txt.includes('rbgen:project')) {      // GPX exporté « avec projet » : on rouvre le roadbook complet
@@ -8528,7 +8560,7 @@ async function loadFile(file) {
         const el = new DOMParser().parseFromString(txt, 'application/xml').getElementsByTagNameNS('*', 'project')[0];
         const bin = Uint8Array.from(atob(el.textContent.trim()), c => c.charCodeAt(0));
         const o = JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
-        if (o && o.ll) { if (drawing) setDrawing(false); restore(o); $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(false); toast('Roadbook rouvert avec son projet.', 'ok'); return; }
+        if (o && o.ll) { if (drawing) setDrawing(false); restore(o); S.name = nameOr(o, file); $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(false); toast('Roadbook rouvert avec son projet.', 'ok'); return; }
       } catch (e) { console.warn('projet du GPX illisible', e); }
     }
     const g = parseGPX(txt);
@@ -8540,12 +8572,31 @@ async function loadFile(file) {
       if (!ok) return;
       applyWptImport(r); toast(gpsOffT(`${r.notes.length} notes importées (tracé provisoire).`, `${r.notes.length} notes imported (provisional track).`), 'ok'); return;
     }
+    if (g.ll.length >= 2 && g.trks.length <= 1) {      // GPX du générateur avec ses waypoints : proposer de les reprendre (notes, descriptions, images, PDF, marqueurs, règlement)
+      let r = null; try { r = importWptGPX(txt, file.name); } catch (_) { }
+      if (r && r.notes.length) {
+        const nd = r.notes.filter(n => n.wp && (n.wp.desc || n.wp.descB)).length;
+        const ok = await new Promise(res => openModal(gpsOffT('Reprendre les notes du GPX ?', 'Bring in the notes from this GPX?'), gpsOffT(
+          `<p>Ce GPX contient la trace <b>et ${r.notes.length} waypoints</b>${nd ? ` (dont <b>${nd}</b> avec description, images ou PDF)` : ''}${r.marks.length ? `, ${r.marks.length} marqueur(s)` : ''}${r.rules ? ', un règlement particulier' : ''}.</p><p>Les reprendre avec la trace ? « Trace seule » ne charge que le tracé.</p>`,
+          `<p>This GPX contains the track <b>and ${r.notes.length} waypoints</b>${nd ? ` (<b>${nd}</b> with description, images or PDF)` : ''}${r.marks.length ? `, ${r.marks.length} marker(s)` : ''}${r.rules ? ', a special regulation' : ''}.</p><p>Bring them in with the track? “Track only” loads just the line.</p>`),
+          [{ label: gpsOffT('Trace seule', 'Track only'), onClick: () => res(false) }, { label: gpsOffT('Reprendre les notes', 'Bring in notes'), cls: 'primary', onClick: () => res(true) }]));
+        if (ok) {
+          if (drawing) setDrawing(false);
+          S.stages = []; S.ele = null; S.marks = []; if (S.timing) S.timing.ss = {}; renderMarks();
+          S.src = 'gpx'; S.ctrl = []; S.segs = []; S.stale = false; S.sel = null; S.nextId = r.notes.length + 1;
+          S.name = fileBase(file) || g.name || 'Mon roadbook'; $('#rbName').value = S.name;
+          setTrack(g.ll, true); S.notes = r.notes; S.marks = r.marks; regApplyImported(r.rules);
+          HIST.length = 0; renderAll(); renderTrack(true); setDirty(false);
+          toast(gpsOffT(`Trace et ${r.notes.length} notes reprises.`, `Track and ${r.notes.length} notes brought in.`), 'ok'); return;
+        }
+      }
+    }
     if (g.ll.length < 2) throw new Error(g.wpts ? 'Ce GPX ne contient que des waypoints, pas de trace (trk). Utilise un GPX avec la trace du parcours, ou dessine-le.' : 'Aucune trace trouvée dans ce fichier.');
     if (g.trks.length > 1) { const pk = await pickTrack(g); if (!pk) return; g.ll = pk.ll; if (pk.name) g.name = pk.name; }
     if (drawing) setDrawing(false);
     S.stages = []; S.ele = null; S.marks = []; if (S.timing) S.timing.ss = {}; renderMarks();
     S.src = 'gpx'; S.ctrl = []; S.segs = []; S.notes = []; S.stale = false; S.sel = null;
-    S.name = g.name || file.name.replace(/\.gpx$/i, ''); $('#rbName').value = S.name;
+    S.name = fileBase(file) || g.name || 'Mon roadbook'; $('#rbName').value = S.name;
     setTrack(g.ll, true); renderAll(); renderTrack(true);
     toast(`Trace chargée : ${kmFr(T.L)} km. Clique sur « Générer le roadbook ».`, 'ok');
   } catch (e) { openModal('Fichier non reconnu', esc(e.message || e), [{ label: 'OK', cls: 'primary' }]); }
