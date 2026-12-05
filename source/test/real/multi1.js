@@ -16,6 +16,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
   // un waypoint par trace
   for (let i = 0; i < 3; i++) { await p.click(`#trPanel .trr >> nth=${i}`); await p.waitForTimeout(500); await p.evaluate(i => { const R = window.__rb; R.S.notes = [{ id: 1, s: 500, lat: R.S.ll[3][0], lon: R.S.ll[3][1], text: 'n' + i, kind: 'info', wp: { type: 'wpv', name: 'W' + i }, tulip: null }]; R.renderAll(); }, i); }
   await p.click('#bExport'); await p.waitForTimeout(600);
+  console.log('listes règlement :', await p.locator('#modal select').count(), '(attendu : 1)');
   console.log('case multitrace :', await p.locator('#xMT').count(), '| avert :', (await p.innerText('#xNs')).replace(/\n/g, ' ').slice(0, 120));
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), p.click('#modal button.primary')]);
   console.log('fichier :', dl.suggestedFilename()); await dl.saveAs('/tmp/multi.gpx');
