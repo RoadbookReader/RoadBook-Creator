@@ -79,19 +79,47 @@ function zipStore(files) {      // files : [{name, text}] -> Blob .zip (sans com
   const csz = cen.reduce((a, b) => a + b.byteLength, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csz, true); e.setUint32(16, off, true);
   return new Blob([...parts, ...cen, e.buffer], { type: 'application/zip' });
 }
-async function runExportAll(mode, opts) {
-  const ids = trRows().map(t => t.id), back = S.trId, files = [], skipped = [], used = new Set();
+const BATCH_MODES = [['proj', 'Roadbook + Projet'], ['full', 'Roadbook complet'], ['rb', 'Mode Roadbook'], ['trace', 'Mode Trace'], ['orient', 'Mode Orientation']];
+function batchDialog(mode0, reg0) {      // fenêtre « Exporter les traces en lot » : un mode d'export et un règlement par trace
+  const rst = regLoad(), rall = regAll(rst), rs = trRows();
+  const info = t => { const o = t.cur ? S : t.snap, nn = (o.notes || []).length, ok = nn > 0 && (o.ll || []).length > 1; return { name: o.name || '—', km: trKm(o), nn, ok, color: t.cur ? S.color : t.snap.color, desc: (o.notes || []).some(n => n.wp && !n.wp.descOff && ((n.wp.desc || '').trim() || (n.wp.descB || []).length)) }; };
+  const mOpt = sel => BATCH_MODES.map(([v, l]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`).join('');
+  const rOpt = sel => `<option value="">${esc(gpsOffT('Aucun', 'None'))}</option>` + rall.map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+  const rows = rs.map(t => { const i = info(t); return `<div class="brow" data-id="${t.id}" data-desc="${i.desc ? 1 : 0}" data-name="${esc(i.name)}"><input type="checkbox" class="bck"${i.ok ? ' checked' : ' disabled'}><div class="bnm"><span class="bdot" style="background:${i.color}"></span>${esc(i.name)} <small>${i.km.toFixed(1).replace('.', ',')} km · ${i.ok ? i.nn + ' ' + gpsOffT('notes', 'notes') : gpsOffT('roadbook non généré', 'roadbook not generated')}</small></div><select class="bmode"${i.ok ? '' : ' disabled'}>${mOpt(mode0)}</select><select class="breg"${i.ok ? '' : ' disabled'}>${rOpt(reg0)}</select></div>`; }).join('');
+  const m = openModal(gpsOffT('Exporter les traces en lot', 'Export tracks in batch'),
+    `<div style="font-size:13px;color:#6b6558;margin-bottom:8px">${gpsOffT('Un GPX par trace, dans un seul fichier .zip.', 'One GPX per track, in a single .zip file.')}</div>
+    <div class="bglob"><span>${gpsOffT('Appliquer à toutes', 'Apply to all')}</span><select id="bgMode">${mOpt(mode0)}</select><select id="bgReg">${rOpt(reg0)}</select></div>
+    <div class="brow bh"><span></span><span>${gpsOffT('Trace', 'Track')}</span><span>${gpsOffT('Mode d’export', 'Export mode')}</span><span>${gpsOffT('Règlement particulier', 'Special regulations')}</span></div>${rows}
+    <div class="xns" id="bNs" style="display:none"></div><div id="bCount" style="font-size:12px;color:#6b6558;margin-top:8px"></div>`,
+    [{ label: gpsOffT('Annuler', 'Cancel') }, { label: gpsOffT('Exporter', 'Export'), cls: 'primary', onClick: mm => {
+      const items = [...mm.querySelectorAll('.brow[data-id]')].filter(r => r.querySelector('.bck').checked).map(r => ({ id: r.dataset.id, mode: r.querySelector('.bmode').value, reg: rall.find(p => p.id === r.querySelector('.breg').value) || null }));
+      if (!items.length) { toast(gpsOffT('Coche au moins une trace.', 'Tick at least one track.'), 'err'); return; }
+      runExportAll(items);
+    } }], { noEsc: false });
+  const upd = () => {
+    const sel = [...m.querySelectorAll('.brow[data-id]')].filter(r => r.querySelector('.bck').checked), warn = [];
+    for (const r of sel) { const w = []; if (r.querySelector('.bmode').value === 'proj') w.push(gpsOffT('le projet', 'the project')); if (r.querySelector('.breg').value) w.push(gpsOffT('un règlement particulier', 'special regulations')); if (r.dataset.desc === '1') w.push(gpsOffT('des descriptions de waypoint', 'waypoint descriptions')); if (w.length) warn.push('<b>' + esc(r.dataset.name) + '</b> (' + w.join(', ') + ')'); }
+    const b = m.querySelector('#bNs'); b.style.display = warn.length ? '' : 'none';
+    b.innerHTML = warn.length ? '⚠ ' + gpsOffT('<b>Hors standard OpenRally GPX</b> : ' + warn.join(' ; ') + '. Lisible seulement par ton lecteur de roadbook.', '<b>Not standard OpenRally GPX</b>: ' + warn.join('; ') + '. Only your roadbook reader can read it.') : '';
+    m.querySelector('#bCount').textContent = gpsOffT(sel.length + ' fichier(s) seront exportés.', sel.length + ' file(s) will be exported.');
+  };
+  m.querySelector('#bgMode').onchange = e => { m.querySelectorAll('.bmode:not([disabled])').forEach(x => x.value = e.target.value); upd(); };
+  m.querySelector('#bgReg').onchange = e => { m.querySelectorAll('.breg:not([disabled])').forEach(x => x.value = e.target.value); upd(); };
+  m.querySelectorAll('.brow select, .brow input').forEach(x => x.onchange = upd); upd();
+}
+async function runExportAll(items) {
+  const back = S.trId, files = [], skipped = [], used = new Set();
   const m = openModal(gpsOffT('Export en lot', 'Batch export'), `<div id="pTxt"></div><div class="prog"><div id="pBar"></div></div>`, [], { noEsc: true });
   try {
-    for (let k = 0; k < ids.length; k++) {
-      if (S.trId !== ids[k]) trSwitch(ids[k], true);
-      const t = m.querySelector('#pTxt'); if (t) t.textContent = `${k + 1} / ${ids.length} : ${S.name}`;
+    for (let k = 0; k < items.length; k++) {
+      if (S.trId !== items[k].id) trSwitch(items[k].id, true);
+      const t = m.querySelector('#pTxt'); if (t) t.textContent = `${k + 1} / ${items.length} : ${S.name}`;
       if (!T || !S.notes.length) { skipped.push(S.name); continue; }
-      const gpx = await buildGPX((i, n) => { const b = m.querySelector('#pBar'); if (b) b.style.width = Math.round(100 * (k + i / n) / ids.length) + '%'; }, mode, opts);
+      const gpx = await buildGPX((i, n) => { const b = m.querySelector('#pBar'); if (b) b.style.width = Math.round(100 * (k + i / n) / items.length) + '%'; }, items[k].mode, { reg: items[k].reg });
       let nm = fileName('.gpx'), q = 2; while (used.has(nm)) nm = fileName('').replace(/$/, ' (' + (q++) + ').gpx'); used.add(nm);
       files.push({ name: nm, text: gpx });
     }
-  } catch (e) { console.error(e); closeModal(); if (S.trId !== back) trSwitch(back, true); renderAll(); renderTrack(); openModal('Export impossible', esc(e.message || e), [{ label: 'OK', cls: 'primary' }]); return; }
+  } catch (e) { console.error(e); closeModal(); if (S.trId !== back) trSwitch(back, true); $('#rbName').value = S.name; renderAll(); renderTrack(); openModal('Export impossible', esc(e.message || e), [{ label: 'OK', cls: 'primary' }]); return; }
   if (S.trId !== back) trSwitch(back, true);
   $('#rbName').value = S.name; renderAll(); renderTrack(); closeModal();
   if (!files.length) { toast(gpsOffT('Aucune trace avec un roadbook généré.', 'No track has a generated roadbook.'), 'err'); return; }

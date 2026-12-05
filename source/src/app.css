@@ -396,3 +396,8 @@ body.dragNote .leaflet-tooltip{display:none}
 #trPanel .trr i{width:13px;height:13px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px #0004}
 #trPanel .trn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #trPanel small{color:#777}#trPanel .trx{color:#999;padding:0 3px;cursor:pointer}#trPanel .trx:hover{color:#c00}
+
+.brow{display:grid;grid-template-columns:22px minmax(0,1fr) 150px 150px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #0001}
+.brow.bh{font-size:12px;color:#6b6558;padding-bottom:4px}.brow select{height:30px;font-size:12px;width:100%}
+.bdot{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:-1px}.bnm small{color:#6b6558}
+.bglob{display:flex;gap:8px;align-items:center;background:#0000000a;border-radius:8px;padding:7px 9px;margin-bottom:8px;font-size:13px}.bglob select{flex:1;height:30px;font-size:12px}.bglob span{white-space:nowrap;color:#6b6558}
