@@ -42,6 +42,12 @@ function trRemove(id) {
   } else { OTH = OTH.filter(t => t.id !== id); if (i < trPos) trPos--; }
   renderTrack(); setDirty(true); save();
 }
+function trMove(id, d) {      // monte (-1) ou descend (+1) une trace dans la liste ; l'ordre est aussi celui de l'export en lot
+  const rs = trRows(), i = rs.findIndex(t => t.id === id), j = i + d; if (i < 0 || j < 0 || j >= rs.length) return;
+  [rs[i], rs[j]] = [rs[j], rs[i]];
+  trPos = rs.findIndex(t => t.cur); OTH = rs.filter(t => !t.cur);
+  renderTrack(); setDirty(true); save();
+}
 function trKm(o) { let d = 0; const l = o.ll || []; for (let i = 1; i < l.length; i++) d += haversine(l[i - 1], l[i]); return d / 1000; }
 function trRender() {
   trLayer.clearLayers();
@@ -55,10 +61,12 @@ function trRender() {
   let p = document.getElementById('trPanel');
   if (!OTH.length) { if (p) p.remove(); return; }
   if (!p) { p = document.createElement('div'); p.id = 'trPanel'; document.getElementById('mapwrap').appendChild(p); L.DomEvent.disableClickPropagation(p); L.DomEvent.disableScrollPropagation(p); }
-  const row = (id, color, name, km, cur) => `<div class="trr${cur ? ' cur' : ''}" data-id="${id}"><i style="background:${color}"></i><span class="trn" title="${esc(name)}">${esc(name || '—')}</span><small>${km.toFixed(1).replace('.', ',')} km</small><b class="trx" data-id="${id}" title="${esc(gpsOffT('Retirer cette trace', 'Remove this track'))}">✕</b></div>`;
-  p.innerHTML = `<div class="trh">${esc(gpsOffT('Traces', 'Tracks'))} <small>${OTH.length + 1}</small></div>` + trRows().map(t => t.cur ? row(t.id, S.color || TR_COLORS[0], S.name, trKm(S), true) : row(t.id, t.snap.color || '#888', t.snap.name, trKm(t.snap), false)).join('');
+  const row = (id, color, name, km, cur, k, n) => `<div class="trr${cur ? ' cur' : ''}" data-id="${id}"><i style="background:${color}"></i><span class="trn" title="${esc(name)}">${esc(name || '—')}</span><small>${km.toFixed(1).replace('.', ',')} km</small><span class="trmv"><b class="tru${k === 0 ? ' off' : ''}" data-id="${id}" title="${esc(gpsOffT('Monter', 'Move up'))}">▲</b><b class="trd${k === n - 1 ? ' off' : ''}" data-id="${id}" title="${esc(gpsOffT('Descendre', 'Move down'))}">▼</b></span><b class="trx" data-id="${id}" title="${esc(gpsOffT('Retirer cette trace', 'Remove this track'))}">✕</b></div>`;
+  p.innerHTML = `<div class="trh">${esc(gpsOffT('Traces', 'Tracks'))} <small>${OTH.length + 1}</small></div>` + trRows().map((t, k, a) => t.cur ? row(t.id, S.color || TR_COLORS[0], S.name, trKm(S), true, k, a.length) : row(t.id, t.snap.color || '#888', t.snap.name, trKm(t.snap), false, k, a.length)).join('');
 }
 document.addEventListener('click', e => {
+  const mv = e.target.closest && e.target.closest('#trPanel .tru, #trPanel .trd');
+  if (mv) { e.stopPropagation(); if (!mv.classList.contains('off')) trMove(mv.dataset.id, mv.classList.contains('tru') ? -1 : 1); return; }
   const x = e.target.closest && e.target.closest('#trPanel .trx');
   if (x) { e.stopPropagation(); const id = x.dataset.id; ask(gpsOffT('Retirer cette trace ?', 'Remove this track?'), gpsOffT('La trace et son roadbook seront retirés de l’ensemble (pense à enregistrer ou exporter avant).', 'The track and its roadbook will be removed (save or export first).'), gpsOffT('Retirer', 'Remove'), () => trRemove(id)); return; }
   const r = e.target.closest && e.target.closest('#trPanel .trr');
@@ -90,11 +98,11 @@ function batchDialog(mode0, reg0) {      // fenêtre « Exporter les traces en l
     `<div style="font-size:13px;color:#6b6558;margin-bottom:8px">${gpsOffT('Un GPX par trace, dans un seul fichier .zip.', 'One GPX per track, in a single .zip file.')}</div>
     <div class="bglob"><span>${gpsOffT('Appliquer à toutes', 'Apply to all')}</span><select id="bgMode">${mOpt(mode0)}</select><select id="bgReg">${rOpt(reg0)}</select></div>
     <div class="brow bh"><span></span><span>${gpsOffT('Trace', 'Track')}</span><span>${gpsOffT('Mode d’export', 'Export mode')}</span><span>${gpsOffT('Règlement particulier', 'Special regulations')}</span></div>${rows}
-    <div class="xns" id="bNs" style="display:none"></div><div id="bCount" style="font-size:12px;color:#6b6558;margin-top:8px"></div>`,
+    <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" id="bNum" checked> ${gpsOffT('Numéroter les fichiers (01, 02…) pour garder l’ordre de la liste', 'Number the files (01, 02…) to keep the list order')}</label><div class="xns" id="bNs" style="display:none"></div><div id="bCount" style="font-size:12px;color:#6b6558;margin-top:8px"></div>`,
     [{ label: gpsOffT('Annuler', 'Cancel') }, { label: gpsOffT('Exporter', 'Export'), cls: 'primary', onClick: mm => {
       const items = [...mm.querySelectorAll('.brow[data-id]')].filter(r => r.querySelector('.bck').checked).map(r => ({ id: r.dataset.id, mode: r.querySelector('.bmode').value, reg: rall.find(p => p.id === r.querySelector('.breg').value) || null }));
       if (!items.length) { toast(gpsOffT('Coche au moins une trace.', 'Tick at least one track.'), 'err'); return; }
-      runExportAll(items);
+      runExportAll(items, mm.querySelector('#bNum').checked);
     } }], { noEsc: false });
   const upd = () => {
     const sel = [...m.querySelectorAll('.brow[data-id]')].filter(r => r.querySelector('.bck').checked), warn = [];
@@ -107,7 +115,7 @@ function batchDialog(mode0, reg0) {      // fenêtre « Exporter les traces en l
   m.querySelector('#bgReg').onchange = e => { m.querySelectorAll('.breg:not([disabled])').forEach(x => x.value = e.target.value); upd(); };
   m.querySelectorAll('.brow select, .brow input').forEach(x => x.onchange = upd); upd();
 }
-async function runExportAll(items) {
+async function runExportAll(items, num) {
   const back = S.trId, files = [], skipped = [], used = new Set();
   const m = openModal(gpsOffT('Export en lot', 'Batch export'), `<div id="pTxt"></div><div class="prog"><div id="pBar"></div></div>`, [], { noEsc: true });
   try {
@@ -116,7 +124,7 @@ async function runExportAll(items) {
       const t = m.querySelector('#pTxt'); if (t) t.textContent = `${k + 1} / ${items.length} : ${S.name}`;
       if (!T || !S.notes.length) { skipped.push(S.name); continue; }
       const gpx = await buildGPX((i, n) => { const b = m.querySelector('#pBar'); if (b) b.style.width = Math.round(100 * (k + i / n) / items.length) + '%'; }, items[k].mode, { reg: items[k].reg });
-      let nm = fileName('.gpx'), q = 2; while (used.has(nm)) nm = fileName('').replace(/$/, ' (' + (q++) + ').gpx'); used.add(nm);
+      let nm = (num ? String(k + 1).padStart(2, '0') + ' - ' : '') + fileName('.gpx'), q = 2; while (used.has(nm)) nm = fileName('').replace(/$/, ' (' + (q++) + ').gpx'); used.add(nm);
       files.push({ name: nm, text: gpx });
     }
   } catch (e) { console.error(e); closeModal(); if (S.trId !== back) trSwitch(back, true); $('#rbName').value = S.name; renderAll(); renderTrack(); openModal('Export impossible', esc(e.message || e), [{ label: 'OK', cls: 'primary' }]); return; }

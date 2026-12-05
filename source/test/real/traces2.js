@@ -9,6 +9,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
   const names = () => p.evaluate(() => [...document.querySelectorAll('#trPanel .trr')].map(x => x.querySelector('.trn').textContent + (x.classList.contains('cur') ? '*' : '')).join(' | '));
   console.log('départ  :', await names());
   for (const i of [0, 2, 1]) { await p.click(`#trPanel .trr >> nth=${i}`); await p.waitForTimeout(500); console.log('clic', i, ':', await names()); }
+  await p.click('#trPanel .trr >> nth=2 >> .tru'); await p.waitForTimeout(300); await p.click('#trPanel .trr >> nth=1 >> .tru'); await p.waitForTimeout(300); console.log('monter x2 :', await names()); await p.waitForTimeout(1200);
   await p.reload(); await p.waitForTimeout(1200); console.log('rechargé:', await names());
   // roadbook minimal sur chaque trace : une note
   for (let i = 0; i < 3; i++) { await p.click(`#trPanel .trr >> nth=${i}`); await p.waitForTimeout(400); await p.evaluate(() => { const R = window.__rb; if (!R.S.notes.length) { R.S.notes = [{ id: 1, s: 500, lat: R.S.ll[3][0], lon: R.S.ll[3][1], text: 'n', kind: 'info', wp: { type: 'wpv' }, tulip: null }]; R.renderAll(); } }); }
