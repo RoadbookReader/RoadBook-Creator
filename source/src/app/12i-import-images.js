@@ -67,7 +67,7 @@ function importWptGPX(txt, fileName) {
   return { marks, rules: regFromXml(doc), notes: out, ll, name: fileBase({ name: fileName }) || mn && mn.textContent.trim() || 'Mon roadbook', nImg: out.filter(n => n.imgT || n.imgN).length, skipped: rows.length - R.length };
 }
 function applyWptImport(r) {
-  if (drawing) setDrawing(false);
+  if (drawing) setDrawing(false); trAdd();
   S.stages = []; S.ele = null; S.marks = []; if (S.timing) S.timing.ss = {}; renderMarks();
   S.src = 'gpx'; S.ctrl = []; S.segs = []; S.stale = false; S.sel = null; S.nextId = r.notes.length + 1;
   S.name = r.name; $('#rbName').value = S.name;

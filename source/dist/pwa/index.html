@@ -1060,6 +1060,13 @@ body.dragNote .leaflet-tooltip{display:none}
 .wbk{display:flex;flex-direction:column;gap:2px}.wbk button{border:1px solid #bdb5a5;background:#fff;border-radius:5px;cursor:pointer;font-size:11px;padding:2px 6px}.wbk button:disabled{opacity:.35;cursor:default}
 .wbbar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 
+#trPanel{position:absolute;right:10px;bottom:28px;z-index:900;background:#fff;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.3);padding:5px 6px;font-size:12px;max-width:230px;max-height:40vh;overflow:auto}
+#trPanel .trh{font-weight:700;padding:1px 4px 3px;color:#444}
+#trPanel .trr{display:flex;align-items:center;gap:6px;padding:3px 4px;border-radius:5px;cursor:pointer}
+#trPanel .trr:hover{background:#f3ece1}#trPanel .trr.cur{background:#fbe9d4;cursor:default}
+#trPanel .trr i{width:13px;height:13px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px #0004}
+#trPanel .trn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#trPanel small{color:#777}#trPanel .trx{color:#999;padding:0 3px;cursor:pointer}#trPanel .trx:hover{color:#c00}
 </style>
 </head>
 <body>
@@ -1067,7 +1074,7 @@ body.dragNote .leaflet-tooltip{display:none}
   <header>
     <div class="brand">
       <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="7" fill="#e39b2d"/><circle cx="20" cy="31" r="3.4" fill="#1b1a17"/><path d="M20 31 V18 L29 11" stroke="#1b1a17" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24.6 8.2 L32.6 8.2 L30.4 15.6 Z" fill="#1b1a17"/><path d="M20 18 L10 12" stroke="#1b1a17" stroke-width="2" fill="none"/></svg>
-      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261204.1841</small></div>
+      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261205.1925</small></div>
     </div>
     <input id="rbName" type="text" value="Mon roadbook" title="Nom du roadbook" aria-label="Nom du roadbook">
     <div class="tools">
@@ -1111,7 +1118,7 @@ body.dragNote .leaflet-tooltip{display:none}
             <button data-act="help">❓ Aide</button>
             <button data-act="manual">📖 Manuel d'utilisation</button>
           </div>
-          <div class="ver">Version v0.261204.1841</div>
+          <div class="ver">Version v0.261205.1925</div>
         </div>
       </div>
     </div>
@@ -3252,8 +3259,8 @@ const srcNote = () => {
 };
 let saveTimer = null, saveWarned = false;
 
-function snapshot() {
-  return { v: 2, name: S.name, desc: S.desc, src: S.src, ll: S.ll, mm: S.mm, ctrl: S.ctrl, segs: S.segs, notes: S.notes, settings: S.settings,
+function snapshot(withOthers) {      // withOthers : inclut aussi les autres traces (fichier projet, sauvegarde auto, historique)
+  return { color: S.color, others: withOthers ? OTH : undefined, v: 2, name: S.name, desc: S.desc, src: S.src, ll: S.ll, mm: S.mm, ctrl: S.ctrl, segs: S.segs, notes: S.notes, settings: S.settings,
     stale: S.stale, routeMode: S.routeMode, snapOn: S.snapOn, magMax: S.magMax, prevRoute: S.prevRoute, nextId: S.nextId, stages: S.stages, marks: S.marks, ele: S.ele, timing: S.timing, dataSrc: S.dataSrc || '', dataSrcN: S.dataSrcN || '', mySyms: MYS };
 }
 let dirty = false;
@@ -3268,7 +3275,7 @@ const ProjDB = (() => {      // sauvegarde automatique des gros projets (Indexed
   return { has: false, put: str => run('readwrite', st => st.put(str, 'cur')), get: () => run('readonly', st => st.get('cur')).then(v => (typeof v === 'string' ? v : null)), del: () => run('readwrite', st => st.delete('cur')) };
 })();
 function doSave() {
-  const str = JSON.stringify(snapshot());
+  const str = JSON.stringify(snapshot(true));
   let ok = false;
   try { localStorage.setItem(LS_KEY, str); ok = true; if (ProjDB.has) { ProjDB.has = false; ProjDB.del(); } }
   catch (e) { }
@@ -3290,7 +3297,10 @@ function undoAll() {      // revient à l'état d'avant la dernière modificatio
   renderAll(); renderTrack(); clearTimeout(saveTimer); doSave(); setDirty(true); updUndo();
   toast('Modification annulée.');
 }
-function restore(o) {
+function restore(o, add) {      // add : on garde les autres traces déjà chargées (ajout d'un fichier ou changement de trace active)
+  S.color = o.color || S.color || TR_COLORS[0];
+  if (add === 'new') { if (trUsed().slice(1).includes(S.color)) S.color = trNextColor(); }
+  OTH = add ? (o.others ? OTH.concat(o.others) : OTH) : (o.others || []);
   S.name = o.name || 'Mon roadbook'; S.desc = o.desc || ''; S.src = o.src || ''; S.ctrl = o.ctrl || []; S.segs = o.segs || [];
   S.notes = o.notes || []; S.settings = { ...DEF_SETTINGS, ...(o.settings || {}) }; if (typeof applyNoteLang === 'function' && typeof I18N !== 'undefined') applyNoteLang(); S.stale = !!o.stale;
   if ((o.settings || {}).sv !== DEF_SETTINGS.sv) S.settings = { ...S.settings, sv: DEF_SETTINGS.sv, tol: DEF_SETTINGS.tol, water: true, bld: true };
@@ -3848,7 +3858,7 @@ arrowCtl.onAdd = () => { const d = L.DomUtil.create('div', 'leaflet-bar'); const
 arrowCtl.addTo(map);
 function renderTrack(fit) {
   casing.setLatLngs(S.ll); line.setLatLngs(S.ll); hit.setLatLngs(S.ll); mmLine.setLatLngs(S.mm || []);
-  drawArrows();
+  drawArrows(); if (typeof trRender === 'function') trRender();
   if (fit && S.ll.length > 1) map.fitBounds(line.getBounds(), { padding: [40, 40] });
 }
 /* Rayons d'ouverture (o) et de validation (c) d'une note, en mètres : waypoint principal + zone de vitesse (DZ / FZ) */
@@ -7583,7 +7593,7 @@ function printRB() {
 }
 function saveProject() {
   if (!S.ll.length && !S.notes.length) { toast('Rien à enregistrer pour l’instant.'); return; }
-  download(fileName('.roadbook.json'), JSON.stringify(snapshot()), 'application/json'); setDirty(false);
+  download(fileName('.roadbook.json'), JSON.stringify(snapshot(true)), 'application/json'); setDirty(false);
 }
 
 /* ============================================================
@@ -8243,7 +8253,7 @@ function asBlockHtml() {
 }
 function asBind(m) {
   const p = m.querySelector('#asPick'), s = m.querySelector('#asStop'), c = m.querySelector('#asProj');
-  if (c) c.onchange = () => { try { localStorage.setItem('rbgen.asProj', c.checked ? '1' : '0'); } catch (_) {} if (c.checked && S.ll.length) asProject(JSON.stringify(snapshot())); };
+  if (c) c.onchange = () => { try { localStorage.setItem('rbgen.asProj', c.checked ? '1' : '0'); } catch (_) {} if (c.checked && S.ll.length) asProject(JSON.stringify(snapshot(true))); };
   if (p) p.onclick = () => { closeModal(); asChoose(() => {}); };
   if (s) s.onclick = async () => { await asStop(); toast(gpsOffT('Sauvegarde automatique arrêtée.', 'Automatic backup stopped.'), 'ok'); closeModal(); };
 }
@@ -8508,7 +8518,7 @@ function importWptGPX(txt, fileName) {
   return { marks, rules: regFromXml(doc), notes: out, ll, name: fileBase({ name: fileName }) || mn && mn.textContent.trim() || 'Mon roadbook', nImg: out.filter(n => n.imgT || n.imgN).length, skipped: rows.length - R.length };
 }
 function applyWptImport(r) {
-  if (drawing) setDrawing(false);
+  if (drawing) setDrawing(false); trAdd();
   S.stages = []; S.ele = null; S.marks = []; if (S.timing) S.timing.ss = {}; renderMarks();
   S.src = 'gpx'; S.ctrl = []; S.segs = []; S.stale = false; S.sel = null; S.nextId = r.notes.length + 1;
   S.name = r.name; $('#rbName').value = S.name;
@@ -8532,6 +8542,62 @@ async function briefPdf(file, w) {
   return out;
 }
 /* ============================================================
+   12k. Plusieurs traces (roadbooks) côte à côte
+   S = la trace active (celle dont le roadbook est à droite). Les autres sont rangées dans OTH :
+   chacune est un instantané complet (comme un fichier projet), dessiné en couleur sur la carte.
+   Un clic sur une trace de la carte (ou sur sa ligne dans la liste) l'active.
+   ============================================================ */
+const TR_COLORS = ['#e4572e', '#1d4ed8', '#16a34a', '#c026d3', '#d97706', '#0891b2', '#be123c', '#4d7c0f'];
+let OTH = [];      // traces inactives : { id, snap }
+const trLayer = L.layerGroup().addTo(map);
+const trUsed = () => [S.color, ...OTH.map(t => t.snap.color)].filter(Boolean);
+function trNextColor() { const u = trUsed(); return TR_COLORS.find(c => !u.includes(c)) || TR_COLORS[u.length % TR_COLORS.length]; }
+function trSnap() { const o = JSON.parse(JSON.stringify(snapshot())); return o; }
+function trAdd() {      // avant de charger un fichier : la trace en cours (si elle existe) est rangée, le fichier devient la trace active
+  if (!(S.ll.length > 1 || S.notes.length)) { S.color = S.color || TR_COLORS[0]; return; }
+  if (!S.color) S.color = TR_COLORS[0];
+  OTH.push({ id: 't' + Date.now().toString(36) + OTH.length, snap: trSnap() });
+  S.color = trNextColor();
+}
+function trSwitch(id) {
+  const i = OTH.findIndex(t => t.id === id); if (i < 0) return;
+  if (drawing) setDrawing(false);
+  const target = OTH[i].snap; OTH[i] = { id, snap: trSnap() };
+  const g0 = G; restore(target, true); if (g0 && !G) G = g0;
+  $('#rbName').value = S.name; $('#routeMode').value = S.routeMode; HIST.length = 0;
+  renderAll(); renderTrack(true); setDirty(true);
+}
+function trRemove(id) {
+  if (id === 'cur') {      // on retire la trace active : la première des autres devient active
+    if (!OTH.length) return; const first = OTH[0]; OTH.shift();
+    const g0 = G; restore(first.snap, true); if (g0 && !G) G = g0;
+    $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true);
+  } else OTH = OTH.filter(t => t.id !== id);
+  renderTrack(); setDirty(true); save();
+}
+function trKm(o) { let d = 0; const l = o.ll || []; for (let i = 1; i < l.length; i++) d += haversine(l[i - 1], l[i]); return d / 1000; }
+function trRender() {
+  trLayer.clearLayers();
+  line.setStyle({ color: S.color || TR_COLORS[0] });
+  for (const t of OTH) {
+    const ll = t.snap.ll || []; if (ll.length < 2) continue;
+    L.polyline(ll, { color: '#fff', weight: 8, opacity: 0.8, interactive: false }).addTo(trLayer);
+    L.polyline(ll, { color: t.snap.color || '#888', weight: 4.5, opacity: 0.9, interactive: false }).addTo(trLayer);
+    L.polyline(ll, { weight: 22, opacity: 0, bubblingMouseEvents: false }).on('click', () => trSwitch(t.id)).bindTooltip(esc(t.snap.name || ''), { sticky: true }).addTo(trLayer);
+  }
+  let p = document.getElementById('trPanel');
+  if (!OTH.length) { if (p) p.remove(); return; }
+  if (!p) { p = document.createElement('div'); p.id = 'trPanel'; document.getElementById('mapwrap').appendChild(p); L.DomEvent.disableClickPropagation(p); L.DomEvent.disableScrollPropagation(p); }
+  const row = (id, color, name, km, cur) => `<div class="trr${cur ? ' cur' : ''}" data-id="${id}"><i style="background:${color}"></i><span class="trn" title="${esc(name)}">${esc(name || '—')}</span><small>${km.toFixed(1).replace('.', ',')} km</small><b class="trx" data-id="${id}" title="${esc(gpsOffT('Retirer cette trace', 'Remove this track'))}">✕</b></div>`;
+  p.innerHTML = `<div class="trh">${esc(gpsOffT('Traces', 'Tracks'))} <small>${OTH.length + 1}</small></div>` + row('cur', S.color || TR_COLORS[0], S.name, trKm(S), true) + OTH.map(t => row(t.id, t.snap.color || '#888', t.snap.name, trKm(t.snap), false)).join('');
+}
+document.addEventListener('click', e => {
+  const x = e.target.closest && e.target.closest('#trPanel .trx');
+  if (x) { e.stopPropagation(); const id = x.dataset.id; ask(gpsOffT('Retirer cette trace ?', 'Remove this track?'), gpsOffT('La trace et son roadbook seront retirés de l’ensemble (pense à enregistrer ou exporter avant).', 'The track and its roadbook will be removed (save or export first).'), gpsOffT('Retirer', 'Remove'), () => trRemove(id)); return; }
+  const r = e.target.closest && e.target.closest('#trPanel .trr');
+  if (r && r.dataset.id !== 'cur') trSwitch(r.dataset.id);
+});
+/* ============================================================
    14. Fichiers, boutons, démarrage
    ============================================================ */
 async function readFileText(file) {
@@ -8551,8 +8617,8 @@ async function loadFile(file) {
       const o = JSON.parse(txt);
       if (o && o.type === 'rbgen-osm') { await importOsm(o); return; }
       if (!o || !o.ll) throw new Error('Projet illisible.');
-      if (drawing) setDrawing(false);
-      restore(o); S.name = nameOr(o, file); $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(false);
+      if (drawing) setDrawing(false); trAdd();
+      restore(o, 'new'); S.name = nameOr(o, file); $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(false);
       toast('Projet ouvert.', 'ok'); return;
     }
     if (txt.includes('rbgen:project')) {      // GPX exporté « avec projet » : on rouvre le roadbook complet
@@ -8560,7 +8626,7 @@ async function loadFile(file) {
         const el = new DOMParser().parseFromString(txt, 'application/xml').getElementsByTagNameNS('*', 'project')[0];
         const bin = Uint8Array.from(atob(el.textContent.trim()), c => c.charCodeAt(0));
         const o = JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
-        if (o && o.ll) { if (drawing) setDrawing(false); restore(o); S.name = nameOr(o, file); $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(false); toast('Roadbook rouvert avec son projet.', 'ok'); return; }
+        if (o && o.ll) { if (drawing) setDrawing(false); trAdd(); restore(o, 'new'); S.name = nameOr(o, file); $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(false); toast('Roadbook rouvert avec son projet.', 'ok'); return; }
       } catch (e) { console.warn('projet du GPX illisible', e); }
     }
     const g = parseGPX(txt);
@@ -8581,7 +8647,7 @@ async function loadFile(file) {
           `<p>This GPX contains the track <b>and ${r.notes.length} waypoints</b>${nd ? ` (<b>${nd}</b> with description, images or PDF)` : ''}${r.marks.length ? `, ${r.marks.length} marker(s)` : ''}${r.rules ? ', a special regulation' : ''}.</p><p>Bring them in with the track? “Track only” loads just the line.</p>`),
           [{ label: gpsOffT('Trace seule', 'Track only'), onClick: () => res(false) }, { label: gpsOffT('Reprendre les notes', 'Bring in notes'), cls: 'primary', onClick: () => res(true) }]));
         if (ok) {
-          if (drawing) setDrawing(false);
+          if (drawing) setDrawing(false); trAdd();
           S.stages = []; S.ele = null; S.marks = []; if (S.timing) S.timing.ss = {}; renderMarks();
           S.src = 'gpx'; S.ctrl = []; S.segs = []; S.stale = false; S.sel = null; S.nextId = r.notes.length + 1;
           S.name = fileBase(file) || g.name || 'Mon roadbook'; $('#rbName').value = S.name;
@@ -8593,7 +8659,7 @@ async function loadFile(file) {
     }
     if (g.ll.length < 2) throw new Error(g.wpts ? 'Ce GPX ne contient que des waypoints, pas de trace (trk). Utilise un GPX avec la trace du parcours, ou dessine-le.' : 'Aucune trace trouvée dans ce fichier.');
     if (g.trks.length > 1) { const pk = await pickTrack(g); if (!pk) return; g.ll = pk.ll; if (pk.name) g.name = pk.name; }
-    if (drawing) setDrawing(false);
+    if (drawing) setDrawing(false); trAdd();
     S.stages = []; S.ele = null; S.marks = []; if (S.timing) S.timing.ss = {}; renderMarks();
     S.src = 'gpx'; S.ctrl = []; S.segs = []; S.notes = []; S.stale = false; S.sel = null;
     S.name = fileBase(file) || g.name || 'Mon roadbook'; $('#rbName').value = S.name;
@@ -9175,7 +9241,7 @@ $('#moreMenu').addEventListener('click', e => {
   else if (act === 'manual') window.open((location.protocol === 'file:' ? 'https://roadbookreader.github.io/RoadBook-Creator/manuel/' : 'manuel/') + (I18N.lang === 'en' ? 'en.html' : ''), '_blank');
   else if (act === 'new') ask('Nouveau roadbook ?', 'Le parcours et les notes en cours seront effacés (pense à exporter ou enregistrer le projet avant).', 'Tout effacer', () => {
     if (drawing) setDrawing(false);
-    S.stages = []; S.ele = null; S.marks = []; renderMarks(); candLayer.clearLayers();
+    OTH = []; S.color = TR_COLORS[0]; S.stages = []; S.ele = null; S.marks = []; renderMarks(); candLayer.clearLayers();
     S.name = 'Mon roadbook'; S.desc = ''; S.dataSrc = ''; S.dataSrcN = ''; S.src = ''; S.ctrl = []; S.segs = []; S.notes = []; S.stale = false; S.sel = null;
     $('#rbName').value = S.name; setTrack([], true); renderAll();
   });
@@ -9205,7 +9271,7 @@ window.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; $('#dr
   if (!(S.notes.length || S.ll.length)) ProjDB.get().then(raw => { if (!raw || S.notes.length || S.ll.length) return; try { restore(JSON.parse(raw)); ProjDB.has = true; $('#rbName').value = S.name; $('#routeMode').value = S.routeMode; histPush(raw); renderRoadbook(); renderMarkers(); renderTrack(true); renderInfo(); } catch (e) { console.warn(e); } });      // reprise d'un gros projet gardé dans IndexedDB
   $('#routeMode').value = S.routeMode; updSnapBtn();
   try { setDirty(localStorage.getItem('rbgen.dirty') === '1'); } catch (e) { }
-  if (S.notes.length || S.ll.length) histPush(JSON.stringify(snapshot()));
+  if (S.notes.length || S.ll.length) histPush(JSON.stringify(snapshot(true)));
   renderRoadbook(); renderMarkers(); renderTrack(true); renderInfo();
 })();
 

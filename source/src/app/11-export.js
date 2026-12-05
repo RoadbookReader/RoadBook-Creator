@@ -168,6 +168,6 @@ function printRB() {
 }
 function saveProject() {
   if (!S.ll.length && !S.notes.length) { toast('Rien à enregistrer pour l’instant.'); return; }
-  download(fileName('.roadbook.json'), JSON.stringify(snapshot()), 'application/json'); setDirty(false);
+  download(fileName('.roadbook.json'), JSON.stringify(snapshot(true)), 'application/json'); setDirty(false);
 }
 

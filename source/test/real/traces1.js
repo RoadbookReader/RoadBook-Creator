@@ -1,0 +1,16 @@
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
+(async () => { const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1300, height: 800 }, locale: 'fr-FR' })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.route(/^(?!file).*/, r => r.abort());
+  await p.goto('file://' + path.join(__dirname, '..', '..', 'dist', 'generateur-roadbook.html')); await p.evaluate(() => localStorage.clear()); await p.reload();
+  const g = fs.readFileSync(path.join(__dirname, 'andorra.gpx'), 'utf8');
+  const shift = (t, d) => t.replace(/lat="([\d.]+)"/g, (m, v) => `lat="${(+v + d).toFixed(6)}"`);
+  const load = async (t, n) => { p.evaluate(([t, n]) => window.__rb.loadText(t, n), [t, n]); await p.waitForTimeout(900); };
+  await load(g, 'Premiere.gpx'); await load(shift(g, 0.02), 'Deuxieme.gpx'); await load(shift(g, 0.04), 'Troisieme.gpx');
+  const st = () => p.evaluate(() => ({ actif: window.__rb.S.name, couleur: window.__rb.S.color, autres: document.querySelectorAll('#trPanel .trr').length, noms: [...document.querySelectorAll('#trPanel .trn')].map(x => x.textContent) }));
+  console.log(JSON.stringify(await st()));
+  await p.click('#trPanel .trr:not(.cur) >> nth=0'); await p.waitForTimeout(700); console.log('clic liste ->', JSON.stringify(await st()));
+  await p.screenshot({ path: '/tmp/traces.png' });
+  const full = await p.evaluate(() => JSON.parse(localStorage.getItem('rbgen.v1')).others.length); console.log('sauvegarde auto : autres traces =', full);
+  await p.reload(); await p.waitForTimeout(1200); console.log('après rechargement ->', JSON.stringify(await st()));
+  await p.evaluate(() => document.querySelector('#trPanel .trx').click()); await p.waitForTimeout(300); await p.click('#modal button.primary'); await p.waitForTimeout(500); console.log('après retrait ->', JSON.stringify(await st()));
+  console.log('erreurs', errs.join('|') || 0); await b.close(); })();

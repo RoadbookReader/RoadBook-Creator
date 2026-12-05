@@ -389,3 +389,10 @@ body.dragNote .leaflet-tooltip{display:none}
 .wbk{display:flex;flex-direction:column;gap:2px}.wbk button{border:1px solid #bdb5a5;background:#fff;border-radius:5px;cursor:pointer;font-size:11px;padding:2px 6px}.wbk button:disabled{opacity:.35;cursor:default}
 .wbbar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 
+#trPanel{position:absolute;right:10px;bottom:28px;z-index:900;background:#fff;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.3);padding:5px 6px;font-size:12px;max-width:230px;max-height:40vh;overflow:auto}
+#trPanel .trh{font-weight:700;padding:1px 4px 3px;color:#444}
+#trPanel .trr{display:flex;align-items:center;gap:6px;padding:3px 4px;border-radius:5px;cursor:pointer}
+#trPanel .trr:hover{background:#f3ece1}#trPanel .trr.cur{background:#fbe9d4;cursor:default}
+#trPanel .trr i{width:13px;height:13px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px #0004}
+#trPanel .trn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#trPanel small{color:#777}#trPanel .trx{color:#999;padding:0 3px;cursor:pointer}#trPanel .trx:hover{color:#c00}

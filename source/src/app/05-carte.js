@@ -199,7 +199,7 @@ arrowCtl.onAdd = () => { const d = L.DomUtil.create('div', 'leaflet-bar'); const
 arrowCtl.addTo(map);
 function renderTrack(fit) {
   casing.setLatLngs(S.ll); line.setLatLngs(S.ll); hit.setLatLngs(S.ll); mmLine.setLatLngs(S.mm || []);
-  drawArrows();
+  drawArrows(); if (typeof trRender === 'function') trRender();
   if (fit && S.ll.length > 1) map.fitBounds(line.getBounds(), { padding: [40, 40] });
 }
 /* Rayons d'ouverture (o) et de validation (c) d'une note, en mètres : waypoint principal + zone de vitesse (DZ / FZ) */

@@ -18,8 +18,8 @@ async function loadFile(file) {
       const o = JSON.parse(txt);
       if (o && o.type === 'rbgen-osm') { await importOsm(o); return; }
       if (!o || !o.ll) throw new Error('Projet illisible.');
-      if (drawing) setDrawing(false);
-      restore(o); S.name = nameOr(o, file); $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(false);
+      if (drawing) setDrawing(false); trAdd();
+      restore(o, 'new'); S.name = nameOr(o, file); $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(false);
       toast('Projet ouvert.', 'ok'); return;
     }
     if (txt.includes('rbgen:project')) {      // GPX exporté « avec projet » : on rouvre le roadbook complet
@@ -27,7 +27,7 @@ async function loadFile(file) {
         const el = new DOMParser().parseFromString(txt, 'application/xml').getElementsByTagNameNS('*', 'project')[0];
         const bin = Uint8Array.from(atob(el.textContent.trim()), c => c.charCodeAt(0));
         const o = JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
-        if (o && o.ll) { if (drawing) setDrawing(false); restore(o); S.name = nameOr(o, file); $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(false); toast('Roadbook rouvert avec son projet.', 'ok'); return; }
+        if (o && o.ll) { if (drawing) setDrawing(false); trAdd(); restore(o, 'new'); S.name = nameOr(o, file); $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(false); toast('Roadbook rouvert avec son projet.', 'ok'); return; }
       } catch (e) { console.warn('projet du GPX illisible', e); }
     }
     const g = parseGPX(txt);
@@ -48,7 +48,7 @@ async function loadFile(file) {
           `<p>This GPX contains the track <b>and ${r.notes.length} waypoints</b>${nd ? ` (<b>${nd}</b> with description, images or PDF)` : ''}${r.marks.length ? `, ${r.marks.length} marker(s)` : ''}${r.rules ? ', a special regulation' : ''}.</p><p>Bring them in with the track? “Track only” loads just the line.</p>`),
           [{ label: gpsOffT('Trace seule', 'Track only'), onClick: () => res(false) }, { label: gpsOffT('Reprendre les notes', 'Bring in notes'), cls: 'primary', onClick: () => res(true) }]));
         if (ok) {
-          if (drawing) setDrawing(false);
+          if (drawing) setDrawing(false); trAdd();
           S.stages = []; S.ele = null; S.marks = []; if (S.timing) S.timing.ss = {}; renderMarks();
           S.src = 'gpx'; S.ctrl = []; S.segs = []; S.stale = false; S.sel = null; S.nextId = r.notes.length + 1;
           S.name = fileBase(file) || g.name || 'Mon roadbook'; $('#rbName').value = S.name;
@@ -60,7 +60,7 @@ async function loadFile(file) {
     }
     if (g.ll.length < 2) throw new Error(g.wpts ? 'Ce GPX ne contient que des waypoints, pas de trace (trk). Utilise un GPX avec la trace du parcours, ou dessine-le.' : 'Aucune trace trouvée dans ce fichier.');
     if (g.trks.length > 1) { const pk = await pickTrack(g); if (!pk) return; g.ll = pk.ll; if (pk.name) g.name = pk.name; }
-    if (drawing) setDrawing(false);
+    if (drawing) setDrawing(false); trAdd();
     S.stages = []; S.ele = null; S.marks = []; if (S.timing) S.timing.ss = {}; renderMarks();
     S.src = 'gpx'; S.ctrl = []; S.segs = []; S.notes = []; S.stale = false; S.sel = null;
     S.name = fileBase(file) || g.name || 'Mon roadbook'; $('#rbName').value = S.name;
@@ -642,7 +642,7 @@ $('#moreMenu').addEventListener('click', e => {
   else if (act === 'manual') window.open((location.protocol === 'file:' ? 'https://roadbookreader.github.io/RoadBook-Creator/manuel/' : 'manuel/') + (I18N.lang === 'en' ? 'en.html' : ''), '_blank');
   else if (act === 'new') ask('Nouveau roadbook ?', 'Le parcours et les notes en cours seront effacés (pense à exporter ou enregistrer le projet avant).', 'Tout effacer', () => {
     if (drawing) setDrawing(false);
-    S.stages = []; S.ele = null; S.marks = []; renderMarks(); candLayer.clearLayers();
+    OTH = []; S.color = TR_COLORS[0]; S.stages = []; S.ele = null; S.marks = []; renderMarks(); candLayer.clearLayers();
     S.name = 'Mon roadbook'; S.desc = ''; S.dataSrc = ''; S.dataSrcN = ''; S.src = ''; S.ctrl = []; S.segs = []; S.notes = []; S.stale = false; S.sel = null;
     $('#rbName').value = S.name; setTrack([], true); renderAll();
   });
@@ -672,7 +672,7 @@ window.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; $('#dr
   if (!(S.notes.length || S.ll.length)) ProjDB.get().then(raw => { if (!raw || S.notes.length || S.ll.length) return; try { restore(JSON.parse(raw)); ProjDB.has = true; $('#rbName').value = S.name; $('#routeMode').value = S.routeMode; histPush(raw); renderRoadbook(); renderMarkers(); renderTrack(true); renderInfo(); } catch (e) { console.warn(e); } });      // reprise d'un gros projet gardé dans IndexedDB
   $('#routeMode').value = S.routeMode; updSnapBtn();
   try { setDirty(localStorage.getItem('rbgen.dirty') === '1'); } catch (e) { }
-  if (S.notes.length || S.ll.length) histPush(JSON.stringify(snapshot()));
+  if (S.notes.length || S.ll.length) histPush(JSON.stringify(snapshot(true)));
   renderRoadbook(); renderMarkers(); renderTrack(true); renderInfo();
 })();
 

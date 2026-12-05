@@ -70,7 +70,7 @@ function asBlockHtml() {
 }
 function asBind(m) {
   const p = m.querySelector('#asPick'), s = m.querySelector('#asStop'), c = m.querySelector('#asProj');
-  if (c) c.onchange = () => { try { localStorage.setItem('rbgen.asProj', c.checked ? '1' : '0'); } catch (_) {} if (c.checked && S.ll.length) asProject(JSON.stringify(snapshot())); };
+  if (c) c.onchange = () => { try { localStorage.setItem('rbgen.asProj', c.checked ? '1' : '0'); } catch (_) {} if (c.checked && S.ll.length) asProject(JSON.stringify(snapshot(true))); };
   if (p) p.onclick = () => { closeModal(); asChoose(() => {}); };
   if (s) s.onclick = async () => { await asStop(); toast(gpsOffT('Sauvegarde automatique arrêtée.', 'Automatic backup stopped.'), 'ok'); closeModal(); };
 }
