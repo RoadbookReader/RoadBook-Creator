@@ -401,4 +401,5 @@ body.dragNote .leaflet-tooltip{display:none}
 .brow.bh{font-size:12px;color:#6b6558;padding-bottom:4px}.brow select{height:30px;font-size:12px;width:100%}
 .bdot{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:-1px}.bnm small{color:#6b6558}
 .bglob{display:flex;gap:8px;align-items:center;background:#0000000a;border-radius:8px;padding:7px 9px;margin-bottom:8px;font-size:13px}.bglob select{flex:1;height:30px;font-size:12px}.bglob span{white-space:nowrap;color:#6b6558}
-#trPanel .trmv{display:flex;flex-direction:column;line-height:.8;font-size:8px}#trPanel .trmv b{color:#777;cursor:pointer;padding:1px 3px}#trPanel .trmv b:hover{color:#000}#trPanel .trmv b.off{visibility:hidden}
+#trPanel .trg{color:#999;cursor:grab;padding:0 2px;touch-action:none;user-select:none}#trPanel .trr{user-select:none}
+#trPanel .trr.drag{opacity:.55;cursor:grabbing}#trPanel .trr.dropb{box-shadow:0 -2px 0 #1d4ed8}#trPanel .trr.dropa{box-shadow:0 2px 0 #1d4ed8}

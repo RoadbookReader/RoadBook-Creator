@@ -9,7 +9,8 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
   const names = () => p.evaluate(() => [...document.querySelectorAll('#trPanel .trr')].map(x => x.querySelector('.trn').textContent + (x.classList.contains('cur') ? '*' : '')).join(' | '));
   console.log('départ  :', await names());
   for (const i of [0, 2, 1]) { await p.click(`#trPanel .trr >> nth=${i}`); await p.waitForTimeout(500); console.log('clic', i, ':', await names()); }
-  await p.click('#trPanel .trr >> nth=2 >> .tru'); await p.waitForTimeout(300); await p.click('#trPanel .trr >> nth=1 >> .tru'); await p.waitForTimeout(300); console.log('monter x2 :', await names()); await p.waitForTimeout(1200);
+  const drag = async (i, j) => { const r = p.locator('#trPanel .trr'); const bi = await r.nth(i).boundingBox(), bj = await r.nth(j).boundingBox(); await p.mouse.move(bi.x + 60, bi.y + bi.height / 2); await p.mouse.down(); await p.mouse.move(bi.x + 60, (bi.y + bj.y) / 2 + bi.height / 2, { steps: 4 }); await p.mouse.move(bj.x + 60, bj.y + (j < i ? 3 : bj.height - 3), { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(300); };
+  await drag(2, 0); console.log('glisser 3->1 :', await names()); await drag(1, 2); console.log('glisser 2->3 :', await names()); await p.waitForTimeout(1200);
   await p.reload(); await p.waitForTimeout(1200); console.log('rechargé:', await names());
   // roadbook minimal sur chaque trace : une note
   for (let i = 0; i < 3; i++) { await p.click(`#trPanel .trr >> nth=${i}`); await p.waitForTimeout(400); await p.evaluate(() => { const R = window.__rb; if (!R.S.notes.length) { R.S.notes = [{ id: 1, s: 500, lat: R.S.ll[3][0], lon: R.S.ll[3][1], text: 'n', kind: 'info', wp: { type: 'wpv' }, tulip: null }]; R.renderAll(); } }); }

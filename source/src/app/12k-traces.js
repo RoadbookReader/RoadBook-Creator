@@ -42,9 +42,9 @@ function trRemove(id) {
   } else { OTH = OTH.filter(t => t.id !== id); if (i < trPos) trPos--; }
   renderTrack(); setDirty(true); save();
 }
-function trMove(id, d) {      // monte (-1) ou descend (+1) une trace dans la liste ; l'ordre est aussi celui de l'export en lot
-  const rs = trRows(), i = rs.findIndex(t => t.id === id), j = i + d; if (i < 0 || j < 0 || j >= rs.length) return;
-  [rs[i], rs[j]] = [rs[j], rs[i]];
+function trReorder(from, to) {      // déplace la trace de la place `from` à la place `to` ; l'ordre est aussi celui de l'export en lot
+  const rs = trRows(); if (from < 0 || to < 0 || from >= rs.length || to >= rs.length || from === to) return;
+  rs.splice(to, 0, rs.splice(from, 1)[0]);
   trPos = rs.findIndex(t => t.cur); OTH = rs.filter(t => !t.cur);
   renderTrack(); setDirty(true); save();
 }
@@ -61,12 +61,12 @@ function trRender() {
   let p = document.getElementById('trPanel');
   if (!OTH.length) { if (p) p.remove(); return; }
   if (!p) { p = document.createElement('div'); p.id = 'trPanel'; document.getElementById('mapwrap').appendChild(p); L.DomEvent.disableClickPropagation(p); L.DomEvent.disableScrollPropagation(p); }
-  const row = (id, color, name, km, cur, k, n) => `<div class="trr${cur ? ' cur' : ''}" data-id="${id}"><i style="background:${color}"></i><span class="trn" title="${esc(name)}">${esc(name || '—')}</span><small>${km.toFixed(1).replace('.', ',')} km</small><span class="trmv"><b class="tru${k === 0 ? ' off' : ''}" data-id="${id}" title="${esc(gpsOffT('Monter', 'Move up'))}">▲</b><b class="trd${k === n - 1 ? ' off' : ''}" data-id="${id}" title="${esc(gpsOffT('Descendre', 'Move down'))}">▼</b></span><b class="trx" data-id="${id}" title="${esc(gpsOffT('Retirer cette trace', 'Remove this track'))}">✕</b></div>`;
-  p.innerHTML = `<div class="trh">${esc(gpsOffT('Traces', 'Tracks'))} <small>${OTH.length + 1}</small></div>` + trRows().map((t, k, a) => t.cur ? row(t.id, S.color || TR_COLORS[0], S.name, trKm(S), true, k, a.length) : row(t.id, t.snap.color || '#888', t.snap.name, trKm(t.snap), false, k, a.length)).join('');
+  const row = (id, color, name, km, cur) => `<div class="trr${cur ? ' cur' : ''}" data-id="${id}"><b class="trg" title="${esc(gpsOffT('Glisser pour changer l’ordre', 'Drag to reorder'))}">⠿</b><i style="background:${color}"></i><span class="trn" title="${esc(name)}">${esc(name || '—')}</span><small>${km.toFixed(1).replace('.', ',')} km</small><b class="trx" data-id="${id}" title="${esc(gpsOffT('Retirer cette trace', 'Remove this track'))}">✕</b></div>`;
+  p.innerHTML = `<div class="trh">${esc(gpsOffT('Traces', 'Tracks'))} <small>${OTH.length + 1}</small></div>` + trRows().map(t => t.cur ? row(t.id, S.color || TR_COLORS[0], S.name, trKm(S), true) : row(t.id, t.snap.color || '#888', t.snap.name, trKm(t.snap), false)).join('');
 }
+let trDragged = false;
 document.addEventListener('click', e => {
-  const mv = e.target.closest && e.target.closest('#trPanel .tru, #trPanel .trd');
-  if (mv) { e.stopPropagation(); if (!mv.classList.contains('off')) trMove(mv.dataset.id, mv.classList.contains('tru') ? -1 : 1); return; }
+  if (trDragged && e.target.closest && e.target.closest('#trPanel')) { e.stopPropagation(); return; }
   const x = e.target.closest && e.target.closest('#trPanel .trx');
   if (x) { e.stopPropagation(); const id = x.dataset.id; ask(gpsOffT('Retirer cette trace ?', 'Remove this track?'), gpsOffT('La trace et son roadbook seront retirés de l’ensemble (pense à enregistrer ou exporter avant).', 'The track and its roadbook will be removed (save or export first).'), gpsOffT('Retirer', 'Remove'), () => trRemove(id)); return; }
   const r = e.target.closest && e.target.closest('#trPanel .trr');
@@ -134,3 +134,33 @@ async function runExportAll(items, num) {
   const url = URL.createObjectURL(zipStore(files)), a = document.createElement('a'); a.href = url; a.download = 'roadbooks-' + new Date().toISOString().slice(0, 10) + '.zip'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
   toast(gpsOffT(`${files.length} GPX exportés dans un fichier .zip` + (skipped.length ? ` (sans roadbook : ${skipped.join(', ')})` : '') + '.', `${files.length} GPX exported in one .zip file` + (skipped.length ? ` (no roadbook: ${skipped.join(', ')})` : '') + '.'), 'ok');
 }
+
+/* Glisser une ligne de la liste « Traces » pour changer l'ordre (souris : toute la ligne ; tactile : la poignée ⠿) */
+(() => {
+  let st = null;
+  const rowsEl = () => [...document.querySelectorAll('#trPanel .trr')];
+  const dropIdx = y => { const r = rowsEl(); for (let i = 0; i < r.length; i++) { const b = r[i].getBoundingClientRect(); if (y < b.top + b.height / 2) return i; } return r.length; };
+  const clear = () => document.querySelectorAll('#trPanel .trr').forEach(r => r.classList.remove('drag', 'dropb', 'dropa'));
+  document.addEventListener('pointerdown', e => {
+    const row = e.target.closest && e.target.closest('#trPanel .trr'); if (!row || e.target.closest('.trx') || (e.button || 0) !== 0) return;
+    if (e.pointerType !== 'mouse' && !e.target.closest('.trg')) return;
+    st = { id: row.dataset.id, y: e.clientY, on: false, pid: e.pointerId, row };
+    if (e.target.closest('.trg')) e.preventDefault();
+  });
+  document.addEventListener('pointermove', e => {
+    if (!st || e.pointerId !== st.pid) return;
+    if (!st.on) { if (Math.abs(e.clientY - st.y) < 5) return; st.on = true; st.row.classList.add('drag'); try { document.getElementById('trPanel').setPointerCapture(e.pointerId); } catch (_) { } }
+    const d = dropIdx(e.clientY), r = rowsEl(); r.forEach(x => x.classList.remove('dropb', 'dropa'));
+    if (d < r.length) r[d].classList.add('dropb'); else r[r.length - 1].classList.add('dropa');
+    st.to = d;
+  });
+  const end = e => {
+    if (!st || (e && e.pointerId !== st.pid)) return;
+    const s0 = st; st = null; clear();
+    if (!s0.on) return;
+    trDragged = true; setTimeout(() => { trDragged = false; }, 50);
+    const rs = trRows(), from = rs.findIndex(t => t.id === s0.id); let to = s0.to; if (to == null || from < 0) return;
+    if (to > from) to--; trReorder(from, to);
+  };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+})();
