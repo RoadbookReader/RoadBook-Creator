@@ -26,6 +26,14 @@ function trAdd() {      // avant de charger un fichier : la trace en cours (si e
   OTH.splice(Math.min(trPos, OTH.length), 0, { id: S.trId, snap: trSnap() });
   trPos = OTH.length; S.trId = trId(); S.color = trNextColor();
 }
+function trNew() {      // « ＋ Nouvelle trace » : la trace en cours est rangée, une trace vide devient active et le mode dessin s'ouvre
+  if (drawing) setDrawing(false);
+  if (!(S.ll.length > 1 || S.notes.length)) { setDrawing(true); return; }
+  trAdd(); HIST.length = 0;
+  S.mt = false; S.stages = []; S.ele = null; S.marks = []; renderMarks(); candLayer.clearLayers();
+  S.name = gpsOffT('Trace ', 'Track ') + (OTH.length + 1); S.desc = ''; S.dataSrc = ''; S.dataSrcN = ''; S.src = ''; S.ctrl = []; S.segs = []; S.notes = []; S.stale = false; S.sel = null;
+  $('#rbName').value = S.name; setTrack([], true); renderAll(); renderTrack(); setDirty(true); save(); setDrawing(true);
+}
 function trSwitch(id, quiet) {
   const rs = trRows(), j = rs.findIndex(t => t.id === id); if (j < 0 || rs[j].cur) return;
   if (drawing) setDrawing(false);
@@ -65,10 +73,10 @@ function trRender() {
     L.polyline(ll, { weight: 22, opacity: 0, bubblingMouseEvents: false }).on('click', () => trSwitch(t.id)).bindTooltip(esc(t.snap.name || ''), { sticky: true }).addTo(trLayer);
   }
   let p = document.getElementById('trPanel');
-  if (!OTH.length) { if (p) p.remove(); return; }
+  if (!OTH.length && !(S.ll && S.ll.length > 1)) { if (p) p.remove(); return; }
   if (!p) { p = document.createElement('div'); p.id = 'trPanel'; document.getElementById('mapwrap').appendChild(p); L.DomEvent.disableClickPropagation(p); L.DomEvent.disableScrollPropagation(p); }
   const row = (id, color, name, km, cur) => { const mi = mtInfo(id); return `<div class="trr${cur ? ' cur' : ''}${mi ? ' mt' : ''}" data-id="${id}"><b class="trg" title="${esc(gpsOffT('Glisser pour changer l’ordre', 'Drag to reorder'))}">⠿</b><i style="background:${color}"></i><span class="trn" title="${esc(name)}">${esc(name || '—')}</span>${mi ? `<em class="trm" title="${esc(gpsOffT('Multitrace', 'Multitrace') + ' « ' + (MT.name || '') + ' »')}">⑂ ${mi.rank}/${mi.count}</em>` : ''}<small>${km.toFixed(1).replace('.', ',')} km</small><b class="trx" data-id="${id}" title="${esc(gpsOffT('Retirer cette trace', 'Remove this track'))}">✕</b></div>`; };
-  p.innerHTML = `<div class="trh">${esc(gpsOffT('Traces', 'Tracks'))} <small>${OTH.length + 1}</small><b class="trmt" title="${esc(gpsOffT('Relier des traces en multitrace', 'Group tracks as a multitrace'))}">⑂ ${esc(gpsOffT('Multitrace…', 'Multitrace…'))}</b></div>${MT.name && trRows().some(trIsMt) ? `<div class="trmn">⑂ ${esc(MT.name)}</div>` : ''}` + trRows().map(t => t.cur ? row(t.id, S.color || TR_COLORS[0], S.name, trKm(S), true) : row(t.id, t.snap.color || '#888', t.snap.name, trKm(t.snap), false)).join('');
+  p.innerHTML = `<div class="trh">${esc(gpsOffT('Traces', 'Tracks'))} <small>${OTH.length + 1}</small><b class="trnew" title="${esc(gpsOffT('Dessiner une nouvelle trace', 'Draw a new track'))}">＋ ${esc(gpsOffT('Nouvelle trace', 'New track'))}</b>${OTH.length ? `<b class="trmt" title="${esc(gpsOffT('Relier des traces en multitrace', 'Group tracks as a multitrace'))}">⑂ ${esc(gpsOffT('Multitrace…', 'Multitrace…'))}</b>` : ''}</div>${MT.name && trRows().some(trIsMt) ? `<div class="trmn">⑂ ${esc(MT.name)}</div>` : ''}` + trRows().map(t => t.cur ? row(t.id, S.color || TR_COLORS[0], S.name, trKm(S), true) : row(t.id, t.snap.color || '#888', t.snap.name, trKm(t.snap), false)).join('');
 }
 function mtDialog() {      // choisir les traces qui forment la multitrace et son nom
   const rs = trRows(), nm = (t) => t.cur ? S.name : t.snap.name;
@@ -85,6 +93,7 @@ function mtDialog() {      // choisir les traces qui forment la multitrace et so
 let trDragged = false;
 document.addEventListener('click', e => {
   if (trDragged && e.target.closest && e.target.closest('#trPanel')) { e.stopPropagation(); return; }
+  if (e.target.closest && e.target.closest('#trPanel .trnew')) { e.stopPropagation(); trNew(); return; }
   if (e.target.closest && e.target.closest('#trPanel .trmt')) { e.stopPropagation(); mtDialog(); return; }
   const x = e.target.closest && e.target.closest('#trPanel .trx');
   if (x) { e.stopPropagation(); const id = x.dataset.id; ask(gpsOffT('Retirer cette trace ?', 'Remove this track?'), gpsOffT('La trace et son roadbook seront retirés de l’ensemble (pense à enregistrer ou exporter avant).', 'The track and its roadbook will be removed (save or export first).'), gpsOffT('Retirer', 'Remove'), () => trRemove(id)); return; }
