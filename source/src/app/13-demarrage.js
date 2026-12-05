@@ -642,7 +642,7 @@ $('#moreMenu').addEventListener('click', e => {
   else if (act === 'manual') window.open((location.protocol === 'file:' ? 'https://roadbookreader.github.io/RoadBook-Creator/manuel/' : 'manuel/') + (I18N.lang === 'en' ? 'en.html' : ''), '_blank');
   else if (act === 'new') ask('Nouveau roadbook ?', 'Le parcours et les notes en cours seront effacés (pense à exporter ou enregistrer le projet avant).', 'Tout effacer', () => {
     if (drawing) setDrawing(false);
-    OTH = []; S.color = TR_COLORS[0]; S.stages = []; S.ele = null; S.marks = []; renderMarks(); candLayer.clearLayers();
+    OTH = []; trPos = 0; S.trId = trId(); S.color = TR_COLORS[0]; S.stages = []; S.ele = null; S.marks = []; renderMarks(); candLayer.clearLayers();
     S.name = 'Mon roadbook'; S.desc = ''; S.dataSrc = ''; S.dataSrcN = ''; S.src = ''; S.ctrl = []; S.segs = []; S.notes = []; S.stale = false; S.sel = null;
     $('#rbName').value = S.name; setTrack([], true); renderAll();
   });
