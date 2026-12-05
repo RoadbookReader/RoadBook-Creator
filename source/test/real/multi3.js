@@ -1,0 +1,11 @@
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
+(async () => { const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1300, height: 800 }, locale: 'fr-FR', acceptDownloads: true }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.route(/^(?!file).*/, r => r.abort());
+  await p.goto('file://' + path.join(__dirname, '..', '..', 'dist', 'generateur-roadbook.html')); await p.evaluate(() => localStorage.clear()); await p.reload();
+  p.evaluate(t => { window.__rb.loadText(t, 'Mon_Rallye.gpx'); }, fs.readFileSync('/tmp/multi.gpx', 'utf8')); await p.waitForTimeout(1500);
+  await p.click('#modal button.primary'); await p.waitForTimeout(1500);
+  await p.click('#bExport'); await p.waitForTimeout(500); await p.check('#xAll'); await p.click('#modal button.primary'); await p.waitForTimeout(800);
+  console.log('badges :', await p.locator('.brow .trm').count(), '| case :', await p.locator('#bMT').count());
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), p.click('#modal button.primary')]);
+  console.log(dl.suggestedFilename()); await dl.saveAs('/tmp/b.zip');
+  console.log('erreurs', errs.join('|') || 0); await b.close(); })();

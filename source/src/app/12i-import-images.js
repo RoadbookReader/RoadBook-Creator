@@ -47,6 +47,7 @@ function importWptGPX(txt, fileName) {
     const dz = at('dz'), fz = at('fz');
     if (dz || fz) n.zone = { type: dz && fz ? 'fzdz' : dz ? 'dz' : 'fz', speed: sp || undefined };
     if (r.desc && !(n.imgN)) n.text = r.desc;
+    { const be = r.g('branch'); if (be && be.textContent.trim() !== '') n.__br = (parseInt(be.textContent, 10) || 1) - 1; }      // rang de la trace (multitrace), 1 = première
     if (n.wp) {      // description du waypoint (hors standard : <rbgen:wpdesc> et <rbgen:wpblocks>)
       const wd = r.g('wpdesc'), wbk = r.g('wpblocks');
       if (wd && wd.textContent.trim()) n.wp.desc = wd.textContent;

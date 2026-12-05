@@ -439,6 +439,7 @@ function renderInfo() {
   const n = S.notes.length;
   $('#sumNotes').textContent = n + (n > 1 ? ' notes' : ' note');
   $('#sumSrc').textContent = S.src === 'gpx' ? 'Trace GPX' : S.src === 'draw' ? 'Parcours dessiné' : '';
+  { let b = document.getElementById('sumMt'); if (!b) { b = document.createElement('span'); b.id = 'sumMt'; b.className = 'mtb'; $('#sumNotes').after(b); } const l = typeof mtLabel === 'function' ? mtLabel() : ''; b.textContent = l; b.title = l ? ((MT.name || '') + '') : ''; b.style.display = l ? '' : 'none'; }
   $('#stale').classList.toggle('show', !!S.stale && n > 0);
   $('#bGen').classList.toggle('pulse', !!T && (!n || S.stale) && !drawing);
   let st;

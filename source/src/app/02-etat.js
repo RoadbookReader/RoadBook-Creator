@@ -20,7 +20,7 @@ const srcNote = () => {
 let saveTimer = null, saveWarned = false;
 
 function snapshot(withOthers) {      // withOthers : inclut aussi les autres traces (fichier projet, sauvegarde auto, historique)
-  return { color: S.color, trId: S.trId, trPos: withOthers ? trPos : undefined, others: withOthers ? OTH : undefined, v: 2, name: S.name, desc: S.desc, src: S.src, ll: S.ll, mm: S.mm, ctrl: S.ctrl, segs: S.segs, notes: S.notes, settings: S.settings,
+  return { color: S.color, mt: S.mt ? 1 : 0, mtName: withOthers ? MT.name : undefined, trId: S.trId, trPos: withOthers ? trPos : undefined, others: withOthers ? OTH : undefined, v: 2, name: S.name, desc: S.desc, src: S.src, ll: S.ll, mm: S.mm, ctrl: S.ctrl, segs: S.segs, notes: S.notes, settings: S.settings,
     stale: S.stale, routeMode: S.routeMode, snapOn: S.snapOn, magMax: S.magMax, prevRoute: S.prevRoute, nextId: S.nextId, stages: S.stages, marks: S.marks, ele: S.ele, timing: S.timing, dataSrc: S.dataSrc || '', dataSrcN: S.dataSrcN || '', mySyms: MYS };
 }
 let dirty = false;
@@ -58,9 +58,9 @@ function undoAll() {      // revient à l'état d'avant la dernière modificatio
   toast('Modification annulée.');
 }
 function restore(o, add) {      // add : on garde les autres traces déjà chargées (ajout d'un fichier ou changement de trace active)
-  S.color = o.color || S.color || TR_COLORS[0];
+  S.color = o.color || S.color || TR_COLORS[0]; S.mt = !!o.mt;
   if (add === 'new') { if (trUsed().slice(1).includes(S.color)) S.color = trNextColor(); }
-  if (!add) { OTH = o.others || []; S.trId = o.trId || trId(); trPos = Math.max(0, Math.min(+o.trPos || 0, OTH.length)); } else if (o.others) OTH = OTH.concat(o.others.map(t => ({ ...t, id: trId() })));
+  if (!add) { MT.name = o.mtName || ''; OTH = o.others || []; S.trId = o.trId || trId(); trPos = Math.max(0, Math.min(+o.trPos || 0, OTH.length)); } else if (o.others) { if (!MT.name && o.mtName) MT.name = o.mtName; OTH = OTH.concat(o.others.map(t => ({ ...t, id: trId() }))); }
   S.name = o.name || 'Mon roadbook'; S.desc = o.desc || ''; S.src = o.src || ''; S.ctrl = o.ctrl || []; S.segs = o.segs || [];
   S.notes = o.notes || []; S.settings = { ...DEF_SETTINGS, ...(o.settings || {}) }; if (typeof applyNoteLang === 'function' && typeof I18N !== 'undefined') applyNoteLang(); S.stale = !!o.stale;
   if ((o.settings || {}).sv !== DEF_SETTINGS.sv) S.settings = { ...S.settings, sv: DEF_SETTINGS.sv, tol: DEF_SETTINGS.tol, water: true, bld: true };

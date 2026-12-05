@@ -1074,6 +1074,10 @@ body.dragNote .leaflet-tooltip{display:none}
 .bglob{display:flex;gap:8px;align-items:center;background:#0000000a;border-radius:8px;padding:7px 9px;margin-bottom:8px;font-size:13px}.bglob select{flex:1;height:30px;font-size:12px}.bglob span{white-space:nowrap;color:#6b6558}
 #trPanel .trg{color:#999;cursor:grab;padding:0 2px;touch-action:none;user-select:none}#trPanel .trr{user-select:none}
 #trPanel .trr.drag{opacity:.55;cursor:grabbing}#trPanel .trr.dropb{box-shadow:0 -2px 0 #1d4ed8}#trPanel .trr.dropa{box-shadow:0 2px 0 #1d4ed8}
+#trPanel .trm{font-style:normal;font-size:10px;font-weight:700;color:#5b3fb8;background:#ece7fb;border-radius:5px;padding:0 4px}
+#trPanel .trr.mt{box-shadow:inset 3px 0 0 #7c5cd6}#trPanel .trmt{margin-left:auto;cursor:pointer;color:#5b3fb8;font-size:11px}#trPanel .trh{display:flex;align-items:center;gap:4px}
+#trPanel .trmn{font-size:11px;color:#5b3fb8;padding:0 4px 3px}
+.mtb{display:inline-block;font-size:11px;font-weight:700;color:#5b3fb8;background:#ece7fb;border-radius:6px;padding:1px 7px;margin-left:6px}
 </style>
 </head>
 <body>
@@ -1081,7 +1085,7 @@ body.dragNote .leaflet-tooltip{display:none}
   <header>
     <div class="brand">
       <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="7" fill="#e39b2d"/><circle cx="20" cy="31" r="3.4" fill="#1b1a17"/><path d="M20 31 V18 L29 11" stroke="#1b1a17" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24.6 8.2 L32.6 8.2 L30.4 15.6 Z" fill="#1b1a17"/><path d="M20 18 L10 12" stroke="#1b1a17" stroke-width="2" fill="none"/></svg>
-      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261205.1959</small></div>
+      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261205.2019</small></div>
     </div>
     <input id="rbName" type="text" value="Mon roadbook" title="Nom du roadbook" aria-label="Nom du roadbook">
     <div class="tools">
@@ -1125,7 +1129,7 @@ body.dragNote .leaflet-tooltip{display:none}
             <button data-act="help">❓ Aide</button>
             <button data-act="manual">📖 Manuel d'utilisation</button>
           </div>
-          <div class="ver">Version v0.261205.1959 · VERSION DE TEST</div>
+          <div class="ver">Version v0.261205.2019 · VERSION DE TEST</div>
         </div>
       </div>
     </div>
@@ -3267,7 +3271,7 @@ const srcNote = () => {
 let saveTimer = null, saveWarned = false;
 
 function snapshot(withOthers) {      // withOthers : inclut aussi les autres traces (fichier projet, sauvegarde auto, historique)
-  return { color: S.color, trId: S.trId, trPos: withOthers ? trPos : undefined, others: withOthers ? OTH : undefined, v: 2, name: S.name, desc: S.desc, src: S.src, ll: S.ll, mm: S.mm, ctrl: S.ctrl, segs: S.segs, notes: S.notes, settings: S.settings,
+  return { color: S.color, mt: S.mt ? 1 : 0, mtName: withOthers ? MT.name : undefined, trId: S.trId, trPos: withOthers ? trPos : undefined, others: withOthers ? OTH : undefined, v: 2, name: S.name, desc: S.desc, src: S.src, ll: S.ll, mm: S.mm, ctrl: S.ctrl, segs: S.segs, notes: S.notes, settings: S.settings,
     stale: S.stale, routeMode: S.routeMode, snapOn: S.snapOn, magMax: S.magMax, prevRoute: S.prevRoute, nextId: S.nextId, stages: S.stages, marks: S.marks, ele: S.ele, timing: S.timing, dataSrc: S.dataSrc || '', dataSrcN: S.dataSrcN || '', mySyms: MYS };
 }
 let dirty = false;
@@ -3305,9 +3309,9 @@ function undoAll() {      // revient à l'état d'avant la dernière modificatio
   toast('Modification annulée.');
 }
 function restore(o, add) {      // add : on garde les autres traces déjà chargées (ajout d'un fichier ou changement de trace active)
-  S.color = o.color || S.color || TR_COLORS[0];
+  S.color = o.color || S.color || TR_COLORS[0]; S.mt = !!o.mt;
   if (add === 'new') { if (trUsed().slice(1).includes(S.color)) S.color = trNextColor(); }
-  if (!add) { OTH = o.others || []; S.trId = o.trId || trId(); trPos = Math.max(0, Math.min(+o.trPos || 0, OTH.length)); } else if (o.others) OTH = OTH.concat(o.others.map(t => ({ ...t, id: trId() })));
+  if (!add) { MT.name = o.mtName || ''; OTH = o.others || []; S.trId = o.trId || trId(); trPos = Math.max(0, Math.min(+o.trPos || 0, OTH.length)); } else if (o.others) { if (!MT.name && o.mtName) MT.name = o.mtName; OTH = OTH.concat(o.others.map(t => ({ ...t, id: trId() }))); }
   S.name = o.name || 'Mon roadbook'; S.desc = o.desc || ''; S.src = o.src || ''; S.ctrl = o.ctrl || []; S.segs = o.segs || [];
   S.notes = o.notes || []; S.settings = { ...DEF_SETTINGS, ...(o.settings || {}) }; if (typeof applyNoteLang === 'function' && typeof I18N !== 'undefined') applyNoteLang(); S.stale = !!o.stale;
   if ((o.settings || {}).sv !== DEF_SETTINGS.sv) S.settings = { ...S.settings, sv: DEF_SETTINGS.sv, tol: DEF_SETTINGS.tol, water: true, bld: true };
@@ -6595,6 +6599,7 @@ function renderInfo() {
   const n = S.notes.length;
   $('#sumNotes').textContent = n + (n > 1 ? ' notes' : ' note');
   $('#sumSrc').textContent = S.src === 'gpx' ? 'Trace GPX' : S.src === 'draw' ? 'Parcours dessiné' : '';
+  { let b = document.getElementById('sumMt'); if (!b) { b = document.createElement('span'); b.id = 'sumMt'; b.className = 'mtb'; $('#sumNotes').after(b); } const l = typeof mtLabel === 'function' ? mtLabel() : ''; b.textContent = l; b.title = l ? ((MT.name || '') + '') : ''; b.style.display = l ? '' : 'none'; }
   $('#stale').classList.toggle('show', !!S.stale && n > 0);
   $('#bGen').classList.toggle('pulse', !!T && (!n || S.stale) && !drawing);
   let st;
@@ -7480,7 +7485,7 @@ async function buildGPX(onProg, mode, opts) {
   if (mode === true) mode = 'proj'; else if (!mode) mode = 'full';
   const withProject = mode === 'proj', withTrk = mode !== 'rb' && mode !== 'orient', light = mode === 'trace' || mode === 'orient';      // light : seuls les points à waypoint / zone / carburant, sans images de tulipe ni de note
   const NS = 'http://www.openrally.org/xmlschemas/GpxExtensions/v1.0.3';
-  const proj = withProject ? await gzipB64(JSON.stringify(snapshot())) : '';      // projet complet : le GPX rouvert dans le générateur redonne le roadbook modifiable
+  const proj = withProject ? await gzipB64(JSON.stringify(opts.allTraces ? snapshot(true) : snapshot())) : '';      // projet complet : le GPX rouvert dans le générateur redonne le roadbook modifiable
   const o = [];
   o.push('<?xml version="1.0" encoding="UTF-8"?>');
   o.push(`<gpx xmlns="http://www.topografix.com/GPX/1/1" creator="Generateur de Roadbook OSM" version="1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:openrally="${NS}" xmlns:rbgen="https://roadbookreader.github.io/RoadBook-Creator/ns" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd ${NS} http://www.openrally.org/xmlschemas/GpxExtensions/v1.0.3/openrally.xsd">`);
@@ -7559,10 +7564,11 @@ async function exportGPX() {
     opt('full', 'GPX Roadbook complet', 'Notes + waypoints + trace. Pour ton lecteur et pour les pilotes. Fichier léger.', 'Aucune possibilité de reprendre et modifier le roadbook.', true) +
     opt('rb', 'GPX Mode Roadbook', 'Notes + waypoints, sans la trace.', '', false) +
     opt('trace', 'GPX Mode Trace', 'Trace + waypoints, sans les notes du roadbook. Très léger.', '', false) +
-    opt('orient', 'GPX Mode Orientation', 'Waypoints seulement.', '', false) + rsel + (OTH.length ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="xAll"><span><b>${gpsOffT('Exporter toutes les traces', 'Export all tracks')}</b> (${OTH.length + 1}) ${gpsOffT('un GPX par trace dans un .zip : tu choisis le mode et le règlement de chaque trace à l’étape suivante', 'one GPX per track in a .zip: you choose each track’s mode and regulations in the next step')}</span></label>` : '') + '<div class="xns" id="xNs" style="display:none"></div>',
-    [{ label: 'Annuler' }, { label: 'Exporter', cls: 'primary', onClick: mm => { const rid = (mm.querySelector('#xReg') || {}).value || ''; try { localStorage.setItem('rbgen.regExp', rid); } catch (_) { } const md = (mm.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rg = rall.find(p => p.id === rid) || null; if (mm.querySelector('#xAll') && mm.querySelector('#xAll').checked) setTimeout(() => batchDialog(md, rid), 50); else runExport(md, { reg: rg }); } }], { noEsc: false });
+    opt('orient', 'GPX Mode Orientation', 'Waypoints seulement.', '', false) + rsel + rsel + (S.mt && mtInfo(S.trId) && mtInfo(S.trId).count > 1 ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="xMT" checked><span><b>${gpsOffT('Multitrace', 'Multitrace')} ⑂ « ${esc(MT.name)} »</b> : ${gpsOffT('exporter ses ' + mtInfo(S.trId).count + ' traces dans un seul GPX (une trace par branche)', 'export its ' + mtInfo(S.trId).count + ' tracks in a single GPX (one track per branch)')}</span></label>` : '') + (OTH.length ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="xAll"><span><b>${gpsOffT('Exporter toutes les traces', 'Export all tracks')}</b> (${OTH.length + 1}) ${gpsOffT('un GPX par trace dans un .zip : tu choisis le mode et le règlement de chaque trace à l’étape suivante', 'one GPX per track in a .zip: you choose each track’s mode and regulations in the next step')}</span></label>` : '') + '<div class="xns" id="xNs" style="display:none"></div>',
+    [{ label: 'Annuler' }, { label: 'Exporter', cls: 'primary', onClick: mm => { const rid = (mm.querySelector('#xReg') || {}).value || ''; try { localStorage.setItem('rbgen.regExp', rid); } catch (_) { } const md = (mm.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rg = rall.find(p => p.id === rid) || null; if (mm.querySelector('#xAll') && mm.querySelector('#xAll').checked) setTimeout(() => batchDialog(md, rid), 50); else if (mm.querySelector('#xMT') && mm.querySelector('#xMT').checked) runExportMulti(md, { reg: rg }); else runExport(md, { reg: rg }); } }], { noEsc: false });
   const nsDraw = () => {          // ce que le GPX contiendra et que seul ton lecteur sait lire (hors OpenRally GPX standard)
     const mode = (m.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rid = (m.querySelector('#xReg') || {}).value || '', l = [];
+    if (m.querySelector('#xMT') && m.querySelector('#xMT').checked) l.push(gpsOffT('une multitrace (plusieurs traces et branches dans un seul fichier)', 'a multitrace (several tracks and branches in one file)'));
     if (mode === 'proj') l.push(gpsOffT('le projet (pour rouvrir le roadbook dans le générateur)', 'the project (to reopen the roadbook in the generator)'));
     if (rid) l.push(gpsOffT('le règlement particulier « ' + esc((rall.find(p => p.id === rid) || {}).name || '') + ' »', 'the special regulations “' + esc((rall.find(p => p.id === rid) || {}).name || '') + '”'));
     const nd = S.notes.filter(n => n.wp && !n.wp.descOff && ((n.wp.desc || '').trim() || wbHasImg(n.wp))).length, ni = S.notes.reduce((a, n) => a + (n.wp && !n.wp.descOff && wbHasImg(n.wp) ? n.wp.descB.filter(b => b.t === 'i').length : 0), 0);
@@ -7571,6 +7577,7 @@ async function exportGPX() {
     b.style.display = l.length ? '' : 'none';
     b.innerHTML = l.length ? '⚠ ' + gpsOffT('<b>Hors standard OpenRally GPX</b> : ce fichier contient ' + l.join(', ') + '. Seul ton lecteur de roadbook sait le lire ; les autres applications l’ignorent.', '<b>Not standard OpenRally GPX</b>: this file contains ' + l.join(', ') + '. Only your roadbook reader can read it; other apps ignore it.') : '';
   };
+  const xmt = m.querySelector('#xMT'); if (xmt) xmt.onchange = nsDraw;
   m.querySelectorAll('input[name=xgpx]').forEach(r => r.onchange = () => { m.querySelectorAll('.xopt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); nsDraw(); });
   const xr = m.querySelector('#xReg'); if (xr) xr.onchange = nsDraw;
   nsDraw();
@@ -7593,7 +7600,7 @@ function printRB() {
   for (const r of rows) { if (used + r.w > P) { pages.push(cur); cur = []; used = 0; } cur.push(r.h); used += r.w; }
   if (cur.length) pages.push(cur);
   let html = '';
-  const tot = pages.length, hd = k => `<div class="ph"><span class="l">${esc(S.name)}</span><span class="c">Page ${k} / ${tot}</span><span class="r">Total ${kmFr(T.L)} km</span></div>`;
+  const tot = pages.length, hd = k => `<div class="ph"><span class="l">${esc(S.name)}${typeof mtLabel === 'function' && mtLabel() ? ' · ' + esc(mtLabel()) : ''}</span><span class="c">Page ${k} / ${tot}</span><span class="r">Total ${kmFr(T.L)} km</span></div>`;
   pages.forEach((pg, p) => { html += `<div class="ppage">${hd(p + 1)}${pg.join('')}</div>`; });
   $('#print').innerHTML = html;
   setTimeout(() => window.print(), 50);
@@ -8505,6 +8512,7 @@ function importWptGPX(txt, fileName) {
     const dz = at('dz'), fz = at('fz');
     if (dz || fz) n.zone = { type: dz && fz ? 'fzdz' : dz ? 'dz' : 'fz', speed: sp || undefined };
     if (r.desc && !(n.imgN)) n.text = r.desc;
+    { const be = r.g('branch'); if (be && be.textContent.trim() !== '') n.__br = (parseInt(be.textContent, 10) || 1) - 1; }      // rang de la trace (multitrace), 1 = première
     if (n.wp) {      // description du waypoint (hors standard : <rbgen:wpdesc> et <rbgen:wpblocks>)
       const wd = r.g('wpdesc'), wbk = r.g('wpblocks');
       if (wd && wd.textContent.trim()) n.wp.desc = wd.textContent;
@@ -8556,7 +8564,13 @@ async function briefPdf(file, w) {
    ============================================================ */
 const TR_COLORS = ['#e4572e', '#1d4ed8', '#16a34a', '#c026d3', '#d97706', '#0891b2', '#be123c', '#4d7c0f'];
 let OTH = [];      // traces inactives : { id, snap } ; l'ordre de la liste est fixe : la trace active garde sa place (trPos)
-let trPos = 0;     // place de la trace active dans la liste complète
+let trPos = 0;
+const MT = { name: '' };      // multitrace : un groupe de traces (celles dont `mt` est vrai) qui forment un seul roadbook à branches ; un seul groupe par projet
+const trIsMt = t => t.cur ? !!S.mt : !!(t.snap && t.snap.mt);
+function mtInfo(id) {      // rang de la trace dans la multitrace et nombre de traces du groupe ; null si elle n'en fait pas partie
+  const m = trRows().filter(trIsMt), i = m.findIndex(t => t.id === id); return i < 0 ? null : { rank: i + 1, count: m.length, name: MT.name };
+}
+const mtLabel = () => { const i = mtInfo(S.trId); return i ? gpsOffT('⑂ Multitrace ' + i.rank + '/' + i.count, '⑂ Multitrace ' + i.rank + '/' + i.count) : ''; };     // place de la trace active dans la liste complète
 const trLayer = L.layerGroup().addTo(map);
 const trId = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const trUsed = () => [S.color, ...OTH.map(t => t.snap.color)].filter(Boolean);
@@ -8611,12 +8625,25 @@ function trRender() {
   let p = document.getElementById('trPanel');
   if (!OTH.length) { if (p) p.remove(); return; }
   if (!p) { p = document.createElement('div'); p.id = 'trPanel'; document.getElementById('mapwrap').appendChild(p); L.DomEvent.disableClickPropagation(p); L.DomEvent.disableScrollPropagation(p); }
-  const row = (id, color, name, km, cur) => `<div class="trr${cur ? ' cur' : ''}" data-id="${id}"><b class="trg" title="${esc(gpsOffT('Glisser pour changer l’ordre', 'Drag to reorder'))}">⠿</b><i style="background:${color}"></i><span class="trn" title="${esc(name)}">${esc(name || '—')}</span><small>${km.toFixed(1).replace('.', ',')} km</small><b class="trx" data-id="${id}" title="${esc(gpsOffT('Retirer cette trace', 'Remove this track'))}">✕</b></div>`;
-  p.innerHTML = `<div class="trh">${esc(gpsOffT('Traces', 'Tracks'))} <small>${OTH.length + 1}</small></div>` + trRows().map(t => t.cur ? row(t.id, S.color || TR_COLORS[0], S.name, trKm(S), true) : row(t.id, t.snap.color || '#888', t.snap.name, trKm(t.snap), false)).join('');
+  const row = (id, color, name, km, cur) => { const mi = mtInfo(id); return `<div class="trr${cur ? ' cur' : ''}${mi ? ' mt' : ''}" data-id="${id}"><b class="trg" title="${esc(gpsOffT('Glisser pour changer l’ordre', 'Drag to reorder'))}">⠿</b><i style="background:${color}"></i><span class="trn" title="${esc(name)}">${esc(name || '—')}</span>${mi ? `<em class="trm" title="${esc(gpsOffT('Multitrace', 'Multitrace') + ' « ' + (MT.name || '') + ' »')}">⑂ ${mi.rank}/${mi.count}</em>` : ''}<small>${km.toFixed(1).replace('.', ',')} km</small><b class="trx" data-id="${id}" title="${esc(gpsOffT('Retirer cette trace', 'Remove this track'))}">✕</b></div>`; };
+  p.innerHTML = `<div class="trh">${esc(gpsOffT('Traces', 'Tracks'))} <small>${OTH.length + 1}</small><b class="trmt" title="${esc(gpsOffT('Relier des traces en multitrace', 'Group tracks as a multitrace'))}">⑂ ${esc(gpsOffT('Multitrace…', 'Multitrace…'))}</b></div>${MT.name && trRows().some(trIsMt) ? `<div class="trmn">⑂ ${esc(MT.name)}</div>` : ''}` + trRows().map(t => t.cur ? row(t.id, S.color || TR_COLORS[0], S.name, trKm(S), true) : row(t.id, t.snap.color || '#888', t.snap.name, trKm(t.snap), false)).join('');
+}
+function mtDialog() {      // choisir les traces qui forment la multitrace et son nom
+  const rs = trRows(), nm = (t) => t.cur ? S.name : t.snap.name;
+  const body = `<label class="fld">${gpsOffT('Nom de la multitrace', 'Multitrace name')}<input id="mtName" value="${esc(MT.name || S.name)}"></label><div style="margin-top:8px;font-size:13px;color:#6b6558">${gpsOffT('Traces qui en font partie (ordre de la liste = rang) :', 'Tracks that belong to it (list order = rank):')}</div>` +
+    rs.map(t => `<label style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" class="mtck" data-id="${t.id}"${trIsMt(t) ? ' checked' : ''}><span class="bdot" style="background:${t.cur ? S.color : t.snap.color}"></span>${esc(nm(t) || '—')}</label>`).join('');
+  openModal(gpsOffT('Multitrace', 'Multitrace'), body, [{ label: gpsOffT('Annuler', 'Cancel') }, { label: gpsOffT('Valider', 'OK'), cls: 'primary', onClick: mm => {
+    const on = new Set([...mm.querySelectorAll('.mtck')].filter(c => c.checked).map(c => c.dataset.id));
+    MT.name = (mm.querySelector('#mtName').value || '').trim() || S.name;
+    S.mt = on.has(S.trId); OTH.forEach(t => { t.snap.mt = on.has(t.id) ? 1 : 0; });
+    if (on.size < 2) { S.mt = false; OTH.forEach(t => { t.snap.mt = 0; }); toast(gpsOffT('Une multitrace demande au moins 2 traces : groupe retiré.', 'A multitrace needs at least 2 tracks: group removed.')); }
+    renderTrack(); renderInfo(); setDirty(true); save();
+  } }]);
 }
 let trDragged = false;
 document.addEventListener('click', e => {
   if (trDragged && e.target.closest && e.target.closest('#trPanel')) { e.stopPropagation(); return; }
+  if (e.target.closest && e.target.closest('#trPanel .trmt')) { e.stopPropagation(); mtDialog(); return; }
   const x = e.target.closest && e.target.closest('#trPanel .trx');
   if (x) { e.stopPropagation(); const id = x.dataset.id; ask(gpsOffT('Retirer cette trace ?', 'Remove this track?'), gpsOffT('La trace et son roadbook seront retirés de l’ensemble (pense à enregistrer ou exporter avant).', 'The track and its roadbook will be removed (save or export first).'), gpsOffT('Retirer', 'Remove'), () => trRemove(id)); return; }
   const r = e.target.closest && e.target.closest('#trPanel .trr');
@@ -8643,16 +8670,17 @@ function batchDialog(mode0, reg0) {      // fenêtre « Exporter les traces en l
   const info = t => { const o = t.cur ? S : t.snap, nn = (o.notes || []).length, ok = nn > 0 && (o.ll || []).length > 1; return { name: o.name || '—', km: trKm(o), nn, ok, color: t.cur ? S.color : t.snap.color, desc: (o.notes || []).some(n => n.wp && !n.wp.descOff && ((n.wp.desc || '').trim() || (n.wp.descB || []).length)) }; };
   const mOpt = sel => BATCH_MODES.map(([v, l]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`).join('');
   const rOpt = sel => `<option value="">${esc(gpsOffT('Aucun', 'None'))}</option>` + rall.map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
-  const rows = rs.map(t => { const i = info(t); return `<div class="brow" data-id="${t.id}" data-desc="${i.desc ? 1 : 0}" data-name="${esc(i.name)}"><input type="checkbox" class="bck"${i.ok ? ' checked' : ' disabled'}><div class="bnm"><span class="bdot" style="background:${i.color}"></span>${esc(i.name)} <small>${i.km.toFixed(1).replace('.', ',')} km · ${i.ok ? i.nn + ' ' + gpsOffT('notes', 'notes') : gpsOffT('roadbook non généré', 'roadbook not generated')}</small></div><select class="bmode"${i.ok ? '' : ' disabled'}>${mOpt(mode0)}</select><select class="breg"${i.ok ? '' : ' disabled'}>${rOpt(reg0)}</select></div>`; }).join('');
+  const rows = rs.map(t => { const i = info(t); return `<div class="brow" data-id="${t.id}" data-desc="${i.desc ? 1 : 0}" data-name="${esc(i.name)}"><input type="checkbox" class="bck"${i.ok ? ' checked' : ' disabled'}><div class="bnm"><span class="bdot" style="background:${i.color}"></span>${esc(i.name)}${trIsMt(t) ? ' <em class="trm">⑂ ' + mtInfo(t.id).rank + '/' + mtInfo(t.id).count + '</em>' : ''} <small>${i.km.toFixed(1).replace('.', ',')} km · ${i.ok ? i.nn + ' ' + gpsOffT('notes', 'notes') : gpsOffT('roadbook non généré', 'roadbook not generated')}</small></div><select class="bmode"${i.ok ? '' : ' disabled'}>${mOpt(mode0)}</select><select class="breg"${i.ok ? '' : ' disabled'}>${rOpt(reg0)}</select></div>`; }).join('');
   const m = openModal(gpsOffT('Exporter les traces en lot', 'Export tracks in batch'),
     `<div style="font-size:13px;color:#6b6558;margin-bottom:8px">${gpsOffT('Un GPX par trace, dans un seul fichier .zip.', 'One GPX per track, in a single .zip file.')}</div>
     <div class="bglob"><span>${gpsOffT('Appliquer à toutes', 'Apply to all')}</span><select id="bgMode">${mOpt(mode0)}</select><select id="bgReg">${rOpt(reg0)}</select></div>
     <div class="brow bh"><span></span><span>${gpsOffT('Trace', 'Track')}</span><span>${gpsOffT('Mode d’export', 'Export mode')}</span><span>${gpsOffT('Règlement particulier', 'Special regulations')}</span></div>${rows}
+    ${rs.filter(trIsMt).length > 1 ? `<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" id="bMT" checked><span><b>⑂ ${gpsOffT('Multitrace', 'Multitrace')} « ${esc(MT.name)} »</b> : ${gpsOffT('regrouper ses traces cochées en un seul GPX', 'merge its ticked tracks into one GPX')}</span></label>` : ''}
     <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" id="bNum" checked> ${gpsOffT('Numéroter les fichiers (01, 02…) pour garder l’ordre de la liste', 'Number the files (01, 02…) to keep the list order')}</label><div class="xns" id="bNs" style="display:none"></div><div id="bCount" style="font-size:12px;color:#6b6558;margin-top:8px"></div>`,
     [{ label: gpsOffT('Annuler', 'Cancel') }, { label: gpsOffT('Exporter', 'Export'), cls: 'primary', onClick: mm => {
       const items = [...mm.querySelectorAll('.brow[data-id]')].filter(r => r.querySelector('.bck').checked).map(r => ({ id: r.dataset.id, mode: r.querySelector('.bmode').value, reg: rall.find(p => p.id === r.querySelector('.breg').value) || null }));
       if (!items.length) { toast(gpsOffT('Coche au moins une trace.', 'Tick at least one track.'), 'err'); return; }
-      runExportAll(items, mm.querySelector('#bNum').checked);
+      runExportAll(items, mm.querySelector('#bNum').checked, !!(mm.querySelector('#bMT') && mm.querySelector('#bMT').checked));
     } }], { noEsc: false });
   const upd = () => {
     const sel = [...m.querySelectorAll('.brow[data-id]')].filter(r => r.querySelector('.bck').checked), warn = [];
@@ -8665,11 +8693,19 @@ function batchDialog(mode0, reg0) {      // fenêtre « Exporter les traces en l
   m.querySelector('#bgReg').onchange = e => { m.querySelectorAll('.breg:not([disabled])').forEach(x => x.value = e.target.value); upd(); };
   m.querySelectorAll('.brow select, .brow input').forEach(x => x.onchange = upd); upd();
 }
-async function runExportAll(items, num) {
+async function runExportAll(items, num, grp) {
   const back = S.trId, files = [], skipped = [], used = new Set();
   const m = openModal(gpsOffT('Export en lot', 'Batch export'), `<div id="pTxt"></div><div class="prog"><div id="pBar"></div></div>`, [], { noEsc: true });
   try {
     for (let k = 0; k < items.length; k++) {
+      if (grp && trIsMt(trRows().find(x => x.id === items[k].id))) {
+        if (items.findIndex(x => trIsMt(trRows().find(y => y.id === x.id))) !== k) continue;      // fusionnée à la place du premier membre
+        const ids = items.filter(x => trIsMt(trRows().find(y => y.id === x.id))).map(x => x.id);
+        if (ids.length > 1) {
+          const gpx = await buildMultiGPX(ids, items[k].mode, { reg: items[k].reg }, f => { const b = m.querySelector('#pBar'); if (b) b.style.width = Math.round(100 * (k + f) / items.length) + '%'; });
+          let nm = (num ? String(k + 1).padStart(2, '0') + ' - ' : '') + (MT.name || 'multitrace').replace(/[\\/:*?"<>|]+/g, '_').trim().slice(0, 70) + ' (multitrace).gpx'; used.add(nm); files.push({ name: nm, text: gpx }); continue;
+        }
+      }
       if (S.trId !== items[k].id) trSwitch(items[k].id, true);
       const t = m.querySelector('#pTxt'); if (t) t.textContent = `${k + 1} / ${items.length} : ${S.name}`;
       if (!T || !S.notes.length) { skipped.push(S.name); continue; }
@@ -8714,6 +8750,42 @@ async function runExportAll(items, num) {
   };
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
 })();
+
+/* ---------- Export d'une multitrace : un seul GPX, une <trk> par trace, chaque waypoint rattaché à sa trace ---------- */
+async function buildMultiGPX(ids, mode, opts, onProg) {      // ids = traces de la multitrace, dans l'ordre de la liste
+  const back = S.trId, parts = []; opts = { ...(opts || {}) };
+  try {
+    for (let k = 0; k < ids.length; k++) {
+      if (S.trId !== ids[k]) trSwitch(ids[k], true);
+      const o = { ...opts, allTraces: k === 0 };
+      parts.push({ name: S.name, gpx: await buildGPX((i, n) => onProg && onProg((k + i / n) / ids.length), k === 0 ? mode : (mode === 'proj' ? 'full' : mode), o) });
+    }
+  } finally { if (S.trId !== back) trSwitch(back, true); }
+  const brTag = i => `<rbgen:branch>${i + 1}</rbgen:branch>`;
+  const tagWpt = (w, i) => /<\/extensions>\s*<\/wpt>/.test(w) ? w.replace(/<\/extensions>(\s*<\/wpt>)/, brTag(i) + '</extensions>$1') : w.replace(/<\/wpt>/, `<extensions>${brTag(i)}</extensions></wpt>`);
+  const wpts = [], trks = [];
+  parts.forEach((p, i) => {
+    (p.gpx.match(/<wpt[\s\S]*?<\/wpt>/g) || []).forEach(w => wpts.push(tagWpt(w, i)));
+    (p.gpx.match(/<trk>[\s\S]*?<\/trk>/g) || []).forEach(t => trks.push(t.replace(/(<\/name>\s*)(<trkseg>)/, `$1<extensions><rbgen:branch index="${i + 1}" name="${xmlEsc(p.name)}"/></extensions>\n    $2`)));
+  });
+  let g = parts[0].gpx;
+  g = g.replace(/<wpt[\s\S]*<\/wpt>/, '@@WPTS@@').replace(/<trk>[\s\S]*<\/trk>/, '@@TRKS@@');
+  if (!g.includes('@@WPTS@@')) g = g.replace(/(<\/metadata>)/, '$1\n@@WPTS@@');
+  if (!g.includes('@@TRKS@@')) g = g.replace('</gpx>', '@@TRKS@@\n</gpx>');
+  g = g.replace('@@WPTS@@', () => wpts.join('\n')).replace('@@TRKS@@', () => trks.join('\n'));
+  g = g.replace(/<\/metadata>/, `  <extensions><rbgen:multitrace name="${xmlEsc(MT.name || '')}" count="${ids.length}"/></extensions>\n  </metadata>`);
+  return g;
+}
+async function runExportMulti(mode, opts) {
+  const ids = trRows().filter(trIsMt).map(t => t.id);
+  const m = openModal(gpsOffT('Export de la multitrace', 'Multitrace export'), `<div id="pTxt">${esc(MT.name)}</div><div class="prog"><div id="pBar"></div></div>`, [], { noEsc: true });
+  try {
+    const gpx = await buildMultiGPX(ids, mode, opts, f => { const b = m.querySelector('#pBar'); if (b) b.style.width = Math.round(100 * f) + '%'; });
+    closeModal(); download((MT.name || 'multitrace').replace(/[\\/:*?"<>|]+/g, '_').trim().slice(0, 80) + '.gpx', gpx, 'application/gpx+xml');
+    toast(gpsOffT(`Multitrace « ${MT.name} » exportée : ${ids.length} traces dans un seul GPX.`, `Multitrace “${MT.name}” exported: ${ids.length} tracks in one GPX.`), 'ok');
+  } catch (e) { closeModal(); console.error(e); $('#rbName').value = S.name; renderAll(); renderTrack(); openModal('Export impossible', esc(e.message || e), [{ label: 'OK', cls: 'primary' }]); return; }
+  $('#rbName').value = S.name; renderAll(); renderTrack();
+}
 /* ============================================================
    14. Fichiers, boutons, démarrage
    ============================================================ */
@@ -8775,7 +8847,7 @@ async function loadFile(file) {
       }
     }
     if (g.ll.length < 2) throw new Error(g.wpts ? 'Ce GPX ne contient que des waypoints, pas de trace (trk). Utilise un GPX avec la trace du parcours, ou dessine-le.' : 'Aucune trace trouvée dans ce fichier.');
-    if (g.trks.length > 1) { const pk = await pickTrack(g); if (!pk) return; g.ll = pk.ll; if (pk.name) g.name = pk.name; }
+    if (g.trks.length > 1) { const pk = await pickTrack(g); if (!pk) return; if (pk.multi) { await importMulti(g, txt, file); return; } g.ll = pk.ll; if (pk.name) g.name = pk.name; }
     if (drawing) setDrawing(false); trAdd();
     S.stages = []; S.ele = null; S.marks = []; if (S.timing) S.timing.ss = {}; renderMarks();
     S.src = 'gpx'; S.ctrl = []; S.segs = []; S.notes = []; S.stale = false; S.sel = null;
@@ -9033,11 +9105,35 @@ function stagesDialog() {
   m.querySelectorAll('.stDel').forEach(el => el.onclick = () => { S.stages.splice(+el.dataset.i, 1); save(); stagesDialog(); });
 }
 // --- GPX contenant plusieurs traces : on choisit laquelle charger
+async function importMulti(g, txt, file) {      // GPX à plusieurs <trk> : chaque trace devient une trace de la liste, toutes réunies en multitrace
+  const brs = g.trks.filter(t => t.ll.length >= 2); if (brs.length < 2) throw new Error('Moins de deux traces exploitables dans ce fichier.');
+  let r = null; try { r = importWptGPX(txt, file.name); } catch (_) { }
+  const groups = brs.map(() => []);
+  if (r) for (const n of r.notes) {
+    let k = n.__br != null && n.__br < brs.length ? n.__br : -1;
+    if (k < 0) { let bd = 1e12; brs.forEach((t, i) => { const step = Math.max(1, Math.floor(t.ll.length / 400)); for (let q = 0; q < t.ll.length; q += step) { const d = haversine([n.lat, n.lon], t.ll[q]); if (d < bd) { bd = d; k = i; } } }); n.__own = false; } else n.__own = true;
+    delete n.__br; groups[k].push(n);
+  }
+  if (drawing) setDrawing(false);
+  MT.name = fileBase(file) || 'Multitrace'; const ids = [];
+  brs.forEach((t, i) => {
+    trAdd(); ids.push(S.trId);
+    S.stages = []; S.ele = null; S.marks = i === 0 && r && r.marks ? r.marks : []; if (S.timing) S.timing.ss = {}; renderMarks();
+    S.src = 'gpx'; S.ctrl = []; S.segs = []; S.stale = false; S.sel = null; S.mt = true; S.desc = '';
+    S.name = (t.name || '').trim() || MT.name + ' ' + (i + 1); setTrack(t.ll, true);
+    S.notes = groups[i].map(n => { const own = n.__own; delete n.__own; if (!own) { let b = null; for (const c of projAll([n.lat, n.lon], 300)) if (!b || c.d < b.d) b = c; if (b) n.s = Math.round(b.s * 10) / 10; } return n; }).sort((a, b) => a.s - b.s);
+    S.nextId = S.notes.reduce((m, n) => Math.max(m, n.id), 0) + 1;
+  });
+  if (r) regApplyImported(r.rules);
+  trSwitch(ids[0], true);
+  $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(true);
+  toast(gpsOffT(`Multitrace « ${MT.name} » : ${brs.length} traces importées.`, `Multitrace “${MT.name}”: ${brs.length} tracks imported.`), 'ok');
+}
 function pickTrack(g) {
   return new Promise(res => {
     const len = ll => { let d = 0; for (let i = 1; i < ll.length; i++) d += haversine(ll[i - 1], ll[i]); return d; };
     const body = `Ce fichier contient ${g.trks.length} traces. Laquelle veux-tu charger ?<div style="max-height:45vh;overflow:auto;margin-top:8px">${g.trks.map((t, i) => `<button class="mbtn trkPick" data-i="${i}" style="display:block;width:100%;text-align:left;margin:3px 0">${esc(t.name)} · ${kmFr(len(t.ll))} km</button>`).join('')}</div>`;
-    const m = openModal('Plusieurs traces', body, ['sp', { label: 'Annuler', onClick: () => res(null) }, { label: 'Toutes à la suite', onClick: () => res({ ll: g.ll, name: '' }) }], { onCancel: () => res(null) });
+    const m = openModal('Plusieurs traces', body, ['sp', { label: 'Annuler', onClick: () => res(null) }, { label: gpsOffT('Importer en multitrace', 'Import as multitrace'), cls: 'primary', onClick: () => res({ multi: true }) }, { label: 'Toutes à la suite', onClick: () => res({ ll: g.ll, name: '' }) }], { onCancel: () => res(null) });
     m.querySelectorAll('.trkPick').forEach(el => el.onclick = () => { const t = g.trks[+el.dataset.i]; modalOpts = null; closeModal(); res({ ll: t.ll, name: t.name }); });
   });
 }

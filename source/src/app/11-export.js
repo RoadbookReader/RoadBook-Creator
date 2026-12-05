@@ -48,7 +48,7 @@ async function buildGPX(onProg, mode, opts) {
   if (mode === true) mode = 'proj'; else if (!mode) mode = 'full';
   const withProject = mode === 'proj', withTrk = mode !== 'rb' && mode !== 'orient', light = mode === 'trace' || mode === 'orient';      // light : seuls les points à waypoint / zone / carburant, sans images de tulipe ni de note
   const NS = 'http://www.openrally.org/xmlschemas/GpxExtensions/v1.0.3';
-  const proj = withProject ? await gzipB64(JSON.stringify(snapshot())) : '';      // projet complet : le GPX rouvert dans le générateur redonne le roadbook modifiable
+  const proj = withProject ? await gzipB64(JSON.stringify(opts.allTraces ? snapshot(true) : snapshot())) : '';      // projet complet : le GPX rouvert dans le générateur redonne le roadbook modifiable
   const o = [];
   o.push('<?xml version="1.0" encoding="UTF-8"?>');
   o.push(`<gpx xmlns="http://www.topografix.com/GPX/1/1" creator="Generateur de Roadbook OSM" version="1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:openrally="${NS}" xmlns:rbgen="https://roadbookreader.github.io/RoadBook-Creator/ns" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd ${NS} http://www.openrally.org/xmlschemas/GpxExtensions/v1.0.3/openrally.xsd">`);
@@ -127,10 +127,11 @@ async function exportGPX() {
     opt('full', 'GPX Roadbook complet', 'Notes + waypoints + trace. Pour ton lecteur et pour les pilotes. Fichier léger.', 'Aucune possibilité de reprendre et modifier le roadbook.', true) +
     opt('rb', 'GPX Mode Roadbook', 'Notes + waypoints, sans la trace.', '', false) +
     opt('trace', 'GPX Mode Trace', 'Trace + waypoints, sans les notes du roadbook. Très léger.', '', false) +
-    opt('orient', 'GPX Mode Orientation', 'Waypoints seulement.', '', false) + rsel + (OTH.length ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="xAll"><span><b>${gpsOffT('Exporter toutes les traces', 'Export all tracks')}</b> (${OTH.length + 1}) ${gpsOffT('un GPX par trace dans un .zip : tu choisis le mode et le règlement de chaque trace à l’étape suivante', 'one GPX per track in a .zip: you choose each track’s mode and regulations in the next step')}</span></label>` : '') + '<div class="xns" id="xNs" style="display:none"></div>',
-    [{ label: 'Annuler' }, { label: 'Exporter', cls: 'primary', onClick: mm => { const rid = (mm.querySelector('#xReg') || {}).value || ''; try { localStorage.setItem('rbgen.regExp', rid); } catch (_) { } const md = (mm.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rg = rall.find(p => p.id === rid) || null; if (mm.querySelector('#xAll') && mm.querySelector('#xAll').checked) setTimeout(() => batchDialog(md, rid), 50); else runExport(md, { reg: rg }); } }], { noEsc: false });
+    opt('orient', 'GPX Mode Orientation', 'Waypoints seulement.', '', false) + rsel + rsel + (S.mt && mtInfo(S.trId) && mtInfo(S.trId).count > 1 ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="xMT" checked><span><b>${gpsOffT('Multitrace', 'Multitrace')} ⑂ « ${esc(MT.name)} »</b> : ${gpsOffT('exporter ses ' + mtInfo(S.trId).count + ' traces dans un seul GPX (une trace par branche)', 'export its ' + mtInfo(S.trId).count + ' tracks in a single GPX (one track per branch)')}</span></label>` : '') + (OTH.length ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="xAll"><span><b>${gpsOffT('Exporter toutes les traces', 'Export all tracks')}</b> (${OTH.length + 1}) ${gpsOffT('un GPX par trace dans un .zip : tu choisis le mode et le règlement de chaque trace à l’étape suivante', 'one GPX per track in a .zip: you choose each track’s mode and regulations in the next step')}</span></label>` : '') + '<div class="xns" id="xNs" style="display:none"></div>',
+    [{ label: 'Annuler' }, { label: 'Exporter', cls: 'primary', onClick: mm => { const rid = (mm.querySelector('#xReg') || {}).value || ''; try { localStorage.setItem('rbgen.regExp', rid); } catch (_) { } const md = (mm.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rg = rall.find(p => p.id === rid) || null; if (mm.querySelector('#xAll') && mm.querySelector('#xAll').checked) setTimeout(() => batchDialog(md, rid), 50); else if (mm.querySelector('#xMT') && mm.querySelector('#xMT').checked) runExportMulti(md, { reg: rg }); else runExport(md, { reg: rg }); } }], { noEsc: false });
   const nsDraw = () => {          // ce que le GPX contiendra et que seul ton lecteur sait lire (hors OpenRally GPX standard)
     const mode = (m.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rid = (m.querySelector('#xReg') || {}).value || '', l = [];
+    if (m.querySelector('#xMT') && m.querySelector('#xMT').checked) l.push(gpsOffT('une multitrace (plusieurs traces et branches dans un seul fichier)', 'a multitrace (several tracks and branches in one file)'));
     if (mode === 'proj') l.push(gpsOffT('le projet (pour rouvrir le roadbook dans le générateur)', 'the project (to reopen the roadbook in the generator)'));
     if (rid) l.push(gpsOffT('le règlement particulier « ' + esc((rall.find(p => p.id === rid) || {}).name || '') + ' »', 'the special regulations “' + esc((rall.find(p => p.id === rid) || {}).name || '') + '”'));
     const nd = S.notes.filter(n => n.wp && !n.wp.descOff && ((n.wp.desc || '').trim() || wbHasImg(n.wp))).length, ni = S.notes.reduce((a, n) => a + (n.wp && !n.wp.descOff && wbHasImg(n.wp) ? n.wp.descB.filter(b => b.t === 'i').length : 0), 0);
@@ -139,6 +140,7 @@ async function exportGPX() {
     b.style.display = l.length ? '' : 'none';
     b.innerHTML = l.length ? '⚠ ' + gpsOffT('<b>Hors standard OpenRally GPX</b> : ce fichier contient ' + l.join(', ') + '. Seul ton lecteur de roadbook sait le lire ; les autres applications l’ignorent.', '<b>Not standard OpenRally GPX</b>: this file contains ' + l.join(', ') + '. Only your roadbook reader can read it; other apps ignore it.') : '';
   };
+  const xmt = m.querySelector('#xMT'); if (xmt) xmt.onchange = nsDraw;
   m.querySelectorAll('input[name=xgpx]').forEach(r => r.onchange = () => { m.querySelectorAll('.xopt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); nsDraw(); });
   const xr = m.querySelector('#xReg'); if (xr) xr.onchange = nsDraw;
   nsDraw();
@@ -161,7 +163,7 @@ function printRB() {
   for (const r of rows) { if (used + r.w > P) { pages.push(cur); cur = []; used = 0; } cur.push(r.h); used += r.w; }
   if (cur.length) pages.push(cur);
   let html = '';
-  const tot = pages.length, hd = k => `<div class="ph"><span class="l">${esc(S.name)}</span><span class="c">Page ${k} / ${tot}</span><span class="r">Total ${kmFr(T.L)} km</span></div>`;
+  const tot = pages.length, hd = k => `<div class="ph"><span class="l">${esc(S.name)}${typeof mtLabel === 'function' && mtLabel() ? ' · ' + esc(mtLabel()) : ''}</span><span class="c">Page ${k} / ${tot}</span><span class="r">Total ${kmFr(T.L)} km</span></div>`;
   pages.forEach((pg, p) => { html += `<div class="ppage">${hd(p + 1)}${pg.join('')}</div>`; });
   $('#print').innerHTML = html;
   setTimeout(() => window.print(), 50);

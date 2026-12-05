@@ -403,3 +403,7 @@ body.dragNote .leaflet-tooltip{display:none}
 .bglob{display:flex;gap:8px;align-items:center;background:#0000000a;border-radius:8px;padding:7px 9px;margin-bottom:8px;font-size:13px}.bglob select{flex:1;height:30px;font-size:12px}.bglob span{white-space:nowrap;color:#6b6558}
 #trPanel .trg{color:#999;cursor:grab;padding:0 2px;touch-action:none;user-select:none}#trPanel .trr{user-select:none}
 #trPanel .trr.drag{opacity:.55;cursor:grabbing}#trPanel .trr.dropb{box-shadow:0 -2px 0 #1d4ed8}#trPanel .trr.dropa{box-shadow:0 2px 0 #1d4ed8}
+#trPanel .trm{font-style:normal;font-size:10px;font-weight:700;color:#5b3fb8;background:#ece7fb;border-radius:5px;padding:0 4px}
+#trPanel .trr.mt{box-shadow:inset 3px 0 0 #7c5cd6}#trPanel .trmt{margin-left:auto;cursor:pointer;color:#5b3fb8;font-size:11px}#trPanel .trh{display:flex;align-items:center;gap:4px}
+#trPanel .trmn{font-size:11px;color:#5b3fb8;padding:0 4px 3px}
+.mtb{display:inline-block;font-size:11px;font-weight:700;color:#5b3fb8;background:#ece7fb;border-radius:6px;padding:1px 7px;margin-left:6px}

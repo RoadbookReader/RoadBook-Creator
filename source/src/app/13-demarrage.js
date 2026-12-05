@@ -59,7 +59,7 @@ async function loadFile(file) {
       }
     }
     if (g.ll.length < 2) throw new Error(g.wpts ? 'Ce GPX ne contient que des waypoints, pas de trace (trk). Utilise un GPX avec la trace du parcours, ou dessine-le.' : 'Aucune trace trouvée dans ce fichier.');
-    if (g.trks.length > 1) { const pk = await pickTrack(g); if (!pk) return; g.ll = pk.ll; if (pk.name) g.name = pk.name; }
+    if (g.trks.length > 1) { const pk = await pickTrack(g); if (!pk) return; if (pk.multi) { await importMulti(g, txt, file); return; } g.ll = pk.ll; if (pk.name) g.name = pk.name; }
     if (drawing) setDrawing(false); trAdd();
     S.stages = []; S.ele = null; S.marks = []; if (S.timing) S.timing.ss = {}; renderMarks();
     S.src = 'gpx'; S.ctrl = []; S.segs = []; S.notes = []; S.stale = false; S.sel = null;
@@ -317,11 +317,35 @@ function stagesDialog() {
   m.querySelectorAll('.stDel').forEach(el => el.onclick = () => { S.stages.splice(+el.dataset.i, 1); save(); stagesDialog(); });
 }
 // --- GPX contenant plusieurs traces : on choisit laquelle charger
+async function importMulti(g, txt, file) {      // GPX à plusieurs <trk> : chaque trace devient une trace de la liste, toutes réunies en multitrace
+  const brs = g.trks.filter(t => t.ll.length >= 2); if (brs.length < 2) throw new Error('Moins de deux traces exploitables dans ce fichier.');
+  let r = null; try { r = importWptGPX(txt, file.name); } catch (_) { }
+  const groups = brs.map(() => []);
+  if (r) for (const n of r.notes) {
+    let k = n.__br != null && n.__br < brs.length ? n.__br : -1;
+    if (k < 0) { let bd = 1e12; brs.forEach((t, i) => { const step = Math.max(1, Math.floor(t.ll.length / 400)); for (let q = 0; q < t.ll.length; q += step) { const d = haversine([n.lat, n.lon], t.ll[q]); if (d < bd) { bd = d; k = i; } } }); n.__own = false; } else n.__own = true;
+    delete n.__br; groups[k].push(n);
+  }
+  if (drawing) setDrawing(false);
+  MT.name = fileBase(file) || 'Multitrace'; const ids = [];
+  brs.forEach((t, i) => {
+    trAdd(); ids.push(S.trId);
+    S.stages = []; S.ele = null; S.marks = i === 0 && r && r.marks ? r.marks : []; if (S.timing) S.timing.ss = {}; renderMarks();
+    S.src = 'gpx'; S.ctrl = []; S.segs = []; S.stale = false; S.sel = null; S.mt = true; S.desc = '';
+    S.name = (t.name || '').trim() || MT.name + ' ' + (i + 1); setTrack(t.ll, true);
+    S.notes = groups[i].map(n => { const own = n.__own; delete n.__own; if (!own) { let b = null; for (const c of projAll([n.lat, n.lon], 300)) if (!b || c.d < b.d) b = c; if (b) n.s = Math.round(b.s * 10) / 10; } return n; }).sort((a, b) => a.s - b.s);
+    S.nextId = S.notes.reduce((m, n) => Math.max(m, n.id), 0) + 1;
+  });
+  if (r) regApplyImported(r.rules);
+  trSwitch(ids[0], true);
+  $('#rbName').value = S.name; HIST.length = 0; renderAll(); renderTrack(true); setDirty(true);
+  toast(gpsOffT(`Multitrace « ${MT.name} » : ${brs.length} traces importées.`, `Multitrace “${MT.name}”: ${brs.length} tracks imported.`), 'ok');
+}
 function pickTrack(g) {
   return new Promise(res => {
     const len = ll => { let d = 0; for (let i = 1; i < ll.length; i++) d += haversine(ll[i - 1], ll[i]); return d; };
     const body = `Ce fichier contient ${g.trks.length} traces. Laquelle veux-tu charger ?<div style="max-height:45vh;overflow:auto;margin-top:8px">${g.trks.map((t, i) => `<button class="mbtn trkPick" data-i="${i}" style="display:block;width:100%;text-align:left;margin:3px 0">${esc(t.name)} · ${kmFr(len(t.ll))} km</button>`).join('')}</div>`;
-    const m = openModal('Plusieurs traces', body, ['sp', { label: 'Annuler', onClick: () => res(null) }, { label: 'Toutes à la suite', onClick: () => res({ ll: g.ll, name: '' }) }], { onCancel: () => res(null) });
+    const m = openModal('Plusieurs traces', body, ['sp', { label: 'Annuler', onClick: () => res(null) }, { label: gpsOffT('Importer en multitrace', 'Import as multitrace'), cls: 'primary', onClick: () => res({ multi: true }) }, { label: 'Toutes à la suite', onClick: () => res({ ll: g.ll, name: '' }) }], { onCancel: () => res(null) });
     m.querySelectorAll('.trkPick').forEach(el => el.onclick = () => { const t = g.trks[+el.dataset.i]; modalOpts = null; closeModal(); res({ ll: t.ll, name: t.name }); });
   });
 }
