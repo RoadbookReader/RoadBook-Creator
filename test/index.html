@@ -1086,7 +1086,7 @@ body.dragNote .leaflet-tooltip{display:none}
   <header>
     <div class="brand">
       <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="7" fill="#e39b2d"/><circle cx="20" cy="31" r="3.4" fill="#1b1a17"/><path d="M20 31 V18 L29 11" stroke="#1b1a17" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24.6 8.2 L32.6 8.2 L30.4 15.6 Z" fill="#1b1a17"/><path d="M20 18 L10 12" stroke="#1b1a17" stroke-width="2" fill="none"/></svg>
-      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261206.1018</small></div>
+      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261208.2055</small></div>
     </div>
     <input id="rbName" type="text" value="Mon roadbook" title="Nom du roadbook" aria-label="Nom du roadbook">
     <div class="tools">
@@ -1130,7 +1130,7 @@ body.dragNote .leaflet-tooltip{display:none}
             <button data-act="help">❓ Aide</button>
             <button data-act="manual">📖 Manuel d'utilisation</button>
           </div>
-          <div class="ver">Version v0.261206.1018 · VERSION DE TEST</div>
+          <div class="ver">Version v0.261208.2055 · VERSION DE TEST</div>
         </div>
       </div>
     </div>
@@ -7276,7 +7276,7 @@ async function generate() {
 }
 const keepOnRegen = n => !n.auto || n.moved || n.edited || (n.wp && !n.wpAuto) || n.zone || n.fuel || (n.sym && n.sym.length) || (n.lex && n.lex.length) || n.tpos || n.tulipEdited || n.symLocked;
 let GENLOG = [];
-const WEBAPP_URL = 'https://roadbookreader.github.io/RoadBook-Creator/';
+const WEBAPP_URL = 'https://roadbook-reader.web.app/';
 let rptLayer = null;
 function rptClear() { if (rptLayer) { map.removeLayer(rptLayer); rptLayer = null; } $('#modal').classList.remove('rptmini'); }
 function rptGo(li) {      // clic sur un panneau écarté : zoom sur la carte, le rapport reste ouvert (réduit, déplaçable)
@@ -7489,7 +7489,7 @@ async function buildGPX(onProg, mode, opts) {
   const proj = withProject ? await gzipB64(JSON.stringify(opts.allTraces ? snapshot(true) : snapshot())) : '';      // projet complet : le GPX rouvert dans le générateur redonne le roadbook modifiable
   const o = [];
   o.push('<?xml version="1.0" encoding="UTF-8"?>');
-  o.push(`<gpx xmlns="http://www.topografix.com/GPX/1/1" creator="Generateur de Roadbook OSM" version="1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:openrally="${NS}" xmlns:rbgen="https://roadbookreader.github.io/RoadBook-Creator/ns" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd ${NS} http://www.openrally.org/xmlschemas/GpxExtensions/v1.0.3/openrally.xsd">`);
+  o.push(`<gpx xmlns="http://www.topografix.com/GPX/1/1" creator="Generateur de Roadbook OSM" version="1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:openrally="${NS}" xmlns:rbgen="urn:roadbook:rbgen:jl" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd ${NS} http://www.openrally.org/xmlschemas/GpxExtensions/v1.0.3/openrally.xsd">`);
   o.push(`  <metadata>\n    <name>${xmlEsc(S.name)}</name>${(S.desc || '').trim() || srcNote() ? `\n    <desc>${xmlEsc([(S.desc || '').trim(), srcNote()].filter(Boolean).join('\n'))}</desc>` : ''}\n    <time>${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</time>\n    <extensions>\n      <openrally:units>metric</openrally:units>\n      <openrally:distance>${km(T.L)}</openrally:distance>${proj ? `\n      <rbgen:project encoding="gzip+base64">${proj}</rbgen:project>` : ''}${typeof regXml === 'function' ? regXml(opts.reg) : ''}\n    </extensions>\n  </metadata>`);
   let wpCount = 0;
   for (let i = 0; i < S.notes.length; i++) {
@@ -9461,7 +9461,7 @@ $('#moreMenu').addEventListener('click', e => {
   else if (act === 'theme') cycleTheme();
   else if (act === 'help') openHelp();
   else if (act === 'report') { let r = null; try { r = JSON.parse(localStorage.getItem('rbgen.report')); } catch (_) { } if (r && r.html) showReport(r.title, r.html); else toast('Aucun rapport : génère d’abord le roadbook.'); }
-  else if (act === 'manual') window.open((location.protocol === 'file:' ? 'https://roadbookreader.github.io/RoadBook-Creator/manuel/' : 'manuel/') + (I18N.lang === 'en' ? 'en.html' : ''), '_blank');
+  else if (act === 'manual') window.open((location.protocol === 'file:' ? 'https://roadbook-reader.web.app/manuel/' : 'manuel/') + (I18N.lang === 'en' ? 'en.html' : ''), '_blank');
   else if (act === 'new') ask('Nouveau roadbook ?', 'Le parcours et les notes en cours seront effacés (pense à exporter ou enregistrer le projet avant).', 'Tout effacer', () => {
     if (drawing) setDrawing(false);
     OTH = []; trPos = 0; S.trId = trId(); S.color = TR_COLORS[0]; S.stages = []; S.ele = null; S.marks = []; renderMarks(); candLayer.clearLayers();

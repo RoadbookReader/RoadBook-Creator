@@ -8,4 +8,5 @@ h = h.replace('<title>Générateur de Roadbook', '<title>TEST · Générateur de
 open(p, 'w', encoding='utf8').write(h)
 m = dst + '/manifest.webmanifest'; j = json.load(open(m, encoding='utf8')); j['name'] = 'Roadbook TEST'; j['short_name'] = 'RB test'
 json.dump(j, open(m, 'w', encoding='utf8'), ensure_ascii=False)
+for f in ('icon-192.png', 'icon-512.png'): shutil.copyfile('icons-test/' + f, dst + '/' + f)      # icône de la version TEST (bandeau « TEST »)
 print('OK', dst)
