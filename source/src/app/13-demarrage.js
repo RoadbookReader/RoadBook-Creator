@@ -283,17 +283,48 @@ function eleStats(s0, s1) {
   for (const z of seq) { const d = z - prev; if (d > 0) up += d; else dn -= d; prev = z; }
   return { up, dn };
 }
-async function fetchEle() {
-  const n = Math.min(400, Math.max(2, Math.ceil(T.L / 100))), step = T.L / (n - 1), pts = [];
-  for (let k = 0; k < n; k++) pts.push(inv(...pointAt(k * step)));
+/* Altitude : GPXZ si l'utilisateur a saisi sa clé (gardée dans ce navigateur, jamais dans le GPX ni le projet), sinon Open-Meteo */
+const gpxzKey = () => { try { return (localStorage.getItem('rbgen.gpxzKey') || '').trim(); } catch (_) { return ''; } };
+function gpxzDialog(back) {
+  const done = () => { if (back) back(); };
+  openModal(gpsOffT('🔑 Clé GPXZ', '🔑 GPXZ key'), `<p style="margin:0 0 8px">${gpsOffT('Pour calculer les altitudes avec <b>GPXZ</b> au lieu d’Open-Meteo, colle ici ta clé GPXZ. Sans clé, Open-Meteo reste utilisé.', 'To compute altitudes with <b>GPXZ</b> instead of Open-Meteo, paste your GPXZ key here. Without a key, Open-Meteo is used.')}</p>
+    <ol style="margin:0 0 8px 18px;padding:0"><li>${gpsOffT('Crée un compte sur <b>gpxz.io</b>.', 'Create an account at <b>gpxz.io</b>.')}</li><li>${gpsOffT('Dans ton tableau de bord, onglet « API keys », copie la clé (elle commence par <b>ak_</b>).', 'In your dashboard, “API keys” tab, copy the key (it starts with <b>ak_</b>).')}</li><li>${gpsOffT('Colle-la ci-dessous.', 'Paste it below.')}</li></ol>
+    <input id="gpxzK" type="password" autocomplete="off" placeholder="${gpsOffT('Clé GPXZ', 'GPXZ key')}" value="${esc(gpxzKey())}" style="width:100%;box-sizing:border-box;padding:8px">
+    <div class="help" style="margin-top:6px">${gpsOffT('La clé reste dans ce navigateur (jamais dans le GPX ni le projet). Offre gratuite : 100 requêtes par jour, réservée aux tests. Un calcul d’altitude = 1 requête.', 'The key stays in this browser (never in the GPX or the project). Free plan: 100 requests per day, for testing only. One altitude computation = 1 request.')}</div>`,
+    [{ label: gpsOffT('Effacer la clé', 'Delete the key'), onClick: () => { try { localStorage.removeItem('rbgen.gpxzKey'); } catch (_) {} toast(gpsOffT('Clé effacée.', 'Key deleted.'), 'ok'); done(); } }, 'sp', { label: gpsOffT('Annuler', 'Cancel'), onClick: done },
+     { label: gpsOffT('Enregistrer', 'Save'), cls: 'primary', onClick: mm => { const v = mm.querySelector('#gpxzK').value.trim(); try { if (v) localStorage.setItem('rbgen.gpxzKey', v); else localStorage.removeItem('rbgen.gpxzKey'); } catch (_) {} toast(v ? gpsOffT('Clé enregistrée.', 'Key saved.') : gpsOffT('Clé effacée.', 'Key deleted.'), 'ok'); done(); } }]);
+}
+async function eleGPXZ(pts, key) {      // une seule requête : 400 points au plus, GPXZ en accepte 512
+  const j = await fetchJSON('https://api.gpxz.io/v1/elevation/points', { method: 'POST', headers: { 'x-api-key': key },
+    body: new URLSearchParams({ latlons: pts.map(p => p[0].toFixed(5) + ',' + p[1].toFixed(5)).join('|') }) }, 25000);
+  const v = (j.results || []).map(r => r.elevation);
+  if (v.length !== pts.length || !v.every(Number.isFinite)) throw new Error(gpsOffT('Réponse altitude inattendue.', 'Unexpected altitude response.'));
+  return v;
+}
+async function eleMeteo(pts) {
   const v = [];
-  for (let k = 0; k < n; k += 100) {
+  for (let k = 0; k < pts.length; k += 100) {
     const part = pts.slice(k, k + 100);
     const j = await fetchJSON('https://api.open-meteo.com/v1/elevation?latitude=' + part.map(p => p[0].toFixed(5)).join(',') + '&longitude=' + part.map(p => p[1].toFixed(5)).join(','), {}, 20000);
     if (!j.elevation || j.elevation.length !== part.length) throw new Error('Réponse altitude inattendue.');
     v.push(...j.elevation);
   }
-  S.ele = { sig: trackSig(S.ll), step, v }; save();
+  return v;
+}
+async function fetchEle() {
+  const n = Math.min(400, Math.max(2, Math.ceil(T.L / 100))), step = T.L / (n - 1), pts = [];
+  for (let k = 0; k < n; k++) pts.push(inv(...pointAt(k * step)));
+  const key = gpxzKey(), sig = trackSig(S.ll);
+  let v = null, src = 'Open-Meteo';
+  if (key) {
+    try { v = await eleGPXZ(pts, key); src = 'GPXZ'; }
+    catch (e) {
+      const why = e.status === 401 || e.status === 403 ? gpsOffT('clé refusée', 'key refused') : e.status === 429 ? gpsOffT('quota ou cadence dépassé', 'quota or rate limit reached') : gpsOffT('indisponible', 'unavailable');
+      toast('GPXZ : ' + why + gpsOffT(' : calcul avec Open-Meteo.', ': computing with Open-Meteo.'), 'err');
+    }
+  }
+  if (!v) v = await eleMeteo(pts);
+  S.ele = { sig, step, v, src }; save();
 }
 function stageGPX(k) {
   const g = stageList()[k]; if (!g) return;
@@ -450,7 +481,7 @@ function altDialog() {
   const rows = stg.map((g, k) => { const dur = timeAt(ts, g.s1) - timeAt(ts, g.s0);
     return `<tr><td><b>${k + 1}</b></td><td>${kmFr(g.s1 - g.s0)} km</td><td><input type="number" class="alSS" data-i="${g.i}" min="3" max="200" step="1" placeholder="${t.speed}" value="${t.ss[g.i] || ''}" style="width:62px"> km/h</td><td>${hm(dur)}</td><td>${t0 != null ? clock(t0, timeAt(ts, g.s1)) : '—'}</td></tr>`; }).join('');
   const tot = timeAt(ts, T.L);
-  const m = openModal('Altitude et horaires', `${ev ? eleChart(560, 130) + `<div style="margin:6px 0;font-size:13px">D+ <b>${Math.round(es.up)} m</b> · D− <b>${Math.round(es.dn)} m</b> · mini ${Math.round(Math.min(...S.ele.v))} m · maxi ${Math.round(Math.max(...S.ele.v))} m${S.ele.clean ? ' · nettoyé' : ''}</div>` : '<div style="color:#8a8478;margin-bottom:8px">Pas encore d’altitude : « Calculer l’altitude » (internet nécessaire).</div>'}
+  const m = openModal('Altitude et horaires', `${ev ? eleChart(560, 130) + `<div style="margin:6px 0;font-size:13px">D+ <b>${Math.round(es.up)} m</b> · D− <b>${Math.round(es.dn)} m</b> · mini ${Math.round(Math.min(...S.ele.v))} m · maxi ${Math.round(Math.max(...S.ele.v))} m${S.ele.clean ? ' · nettoyé' : ''}${S.ele.src ? ' · source : ' + S.ele.src : ''}</div>` : '<div style="color:#8a8478;margin-bottom:8px">Pas encore d’altitude : « Calculer l’altitude » (internet nécessaire).</div>'}
     <div style="border-top:1px solid #ddd;margin:8px 0;padding-top:8px"><b>Horodatage</b>
     <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:6px 0">
       <label>Départ <input type="datetime-local" id="alStart" value="${esc(t.start || '')}"></label>
@@ -459,7 +490,7 @@ function altDialog() {
     <table class="stTab"><tr><th>Étape</th><th>Distance</th><th>Vitesse</th><th>Durée</th><th>Arrivée</th></tr>${rows}</table>
     <div style="margin-top:6px">Total : <b>${hm(tot)}</b>${t0 != null ? ' · arrivée <b>' + clock(t0, tot) + '</b>' : ''}</div>
     <label style="display:block;margin-top:8px"><input type="checkbox" id="alExp" ${t.exp ? 'checked' : ''}> Ajouter les heures (et l’altitude) à la trace du GPX exporté${t.exp && !t.start ? ' — <span style="color:#c0392b">choisis une heure de départ</span>' : ''}</label></div>`,
-    ['sp', { label: ev ? 'Recalculer l’altitude' : 'Calculer l’altitude', onClick: async () => { toast('Calcul de l’altitude…'); try { await fetchEle(); } catch (e) { toast('Altitude indisponible : ' + (e.message || e), 'err'); return; } altDialog(); } },
+    ['sp', { label: ev ? 'Recalculer l’altitude' : 'Calculer l’altitude', onClick: async () => { toast('Calcul de l’altitude…'); try { await fetchEle(); } catch (e) { toast('Altitude indisponible : ' + (e.message || e), 'err'); return; } altDialog(); } }, { label: '🔑 GPXZ', onClick: () => gpxzDialog(altDialog) },
       ...(ev ? [{ label: 'Nettoyer', onClick: () => { const n = cleanEle(); toast(n ? `${n} valeur${n > 1 ? 's' : ''} aberrante${n > 1 ? 's' : ''} corrigée${n > 1 ? 's' : ''}, profil lissé.` : 'Aucune valeur aberrante, profil lissé.', 'ok'); altDialog(); } }, { label: 'Vue 3D', onClick: view3D }] : []),
       { label: 'Fermer', cls: 'primary' }]);
   const chg = () => { t.start = m.querySelector('#alStart').value; t.speed = Math.max(3, +m.querySelector('#alSpeed').value || 30); t.slope = m.querySelector('#alSlope').checked; t.exp = m.querySelector('#alExp').checked; save(); altDialog(); };

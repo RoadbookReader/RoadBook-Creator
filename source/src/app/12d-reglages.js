@@ -19,8 +19,8 @@ function prefsImport(file) {
   r.readAsText(file);
 }
 function prefsDialog() {
-  const m = openModal('Mes réglages', `<p>Enregistre dans un petit fichier tes fonds de carte et couches personnels, le fond et la couche affichés, leurs niveaux, le thème, la langue, les rayons et ta clé OpenRoute éventuelle. Utile pour changer de navigateur ou d’appareil, ou si le navigateur vide ses données.</p>
-    <p class="help">Le projet en cours (trace, notes) n’en fait pas partie : il a son propre bouton « Enregistrer le projet ». Le fichier contient ta clé OpenRoute si tu en as une : ne le partage pas.</p>
+  const m = openModal('Mes réglages', `<p>Enregistre dans un petit fichier tes fonds de carte et couches personnels, le fond et la couche affichés, leurs niveaux, le thème, la langue, les rayons et tes clés OpenRoute et GPXZ éventuelles. Utile pour changer de navigateur ou d’appareil, ou si le navigateur vide ses données.</p>
+    <p class="help">Le projet en cours (trace, notes) n’en fait pas partie : il a son propre bouton « Enregistrer le projet ». Le fichier contient tes clés OpenRoute et GPXZ si tu en as : ne le partage pas.</p>
     <input type="file" id="prefFile" accept=".json,application/json" style="display:none">${asBlockHtml()}`,
     [{ label: 'Fermer' }, 'sp',
      { label: '📥 Restaurer depuis un fichier', keep: true, onClick: () => document.getElementById('prefFile').click() },
