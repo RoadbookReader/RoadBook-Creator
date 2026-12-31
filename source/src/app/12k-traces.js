@@ -71,6 +71,11 @@ function trRender() {
     L.polyline(ll, { color: '#fff', weight: 8, opacity: 0.8, interactive: false }).addTo(trLayer);
     L.polyline(ll, { color: t.snap.color || '#888', weight: 4.5, opacity: 0.9, interactive: false }).addTo(trLayer);
     L.polyline(ll, { weight: 22, opacity: 0, bubblingMouseEvents: false }).on('click', () => trSwitch(t.id)).bindTooltip(esc(t.snap.name || ''), { sticky: true }).addTo(trLayer);
+    for (const mk of t.snap.marks || []) {      // POI des autres traces : estompés, sous ceux de la trace active ; un clic active leur trace
+      const ic = markIcon(mk.icon);
+      L.marker([mk.lat, mk.lon], { keyboard: false, opacity: 0.6, zIndexOffset: -1000, icon: L.divIcon({ className: 'mkpin', html: `<span>${ic[1]}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] }) })
+        .bindTooltip(`<b>${esc(mk.name || ic[2])}</b>${mk.desc ? '<br>' + esc(mk.desc).replace(/\n/g, '<br>') : ''}<br><i>${esc(t.snap.name || '')}</i>`).on('click', () => trSwitch(t.id)).addTo(trLayer);
+    }
   }
   let p = document.getElementById('trPanel');
   if (!OTH.length && !(S.ll && S.ll.length > 1)) { if (p) p.remove(); return; }
