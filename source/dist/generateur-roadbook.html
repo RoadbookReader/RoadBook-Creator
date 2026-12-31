@@ -1086,7 +1086,7 @@ body.dragNote .leaflet-tooltip{display:none}
   <header>
     <div class="brand">
       <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="7" fill="#e39b2d"/><circle cx="20" cy="31" r="3.4" fill="#1b1a17"/><path d="M20 31 V18 L29 11" stroke="#1b1a17" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24.6 8.2 L32.6 8.2 L30.4 15.6 Z" fill="#1b1a17"/><path d="M20 18 L10 12" stroke="#1b1a17" stroke-width="2" fill="none"/></svg>
-      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261227.1209</small></div>
+      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261231.1001</small></div>
     </div>
     <input id="rbName" type="text" value="Mon roadbook" title="Nom du roadbook" aria-label="Nom du roadbook">
     <div class="tools">
@@ -1106,7 +1106,7 @@ body.dragNote .leaflet-tooltip{display:none}
             <button data-act="stages">🏁 Étapes (distance, dénivelé, verrouillage)</button>
             <button data-act="meas">📐 Mesurer un cap / liste des virages</button>
             <button data-act="alt">⛰️ Altitude et horaires (profil, 3D, horodatage)</button>
-            <button data-act="marks">📍 Marqueurs (refuges, eau, repères)</button>
+            <button data-act="marks">📍 POI (refuges, eau, repères)</button>
             <button data-act="ctl">🔍 Contrôler les notes (comparer deux sources)</button>
             <button data-act="report">📋 Dernier rapport de génération</button>
           </div>
@@ -1130,7 +1130,7 @@ body.dragNote .leaflet-tooltip{display:none}
             <button data-act="help">❓ Aide</button>
             <button data-act="manual">📖 Manuel d'utilisation</button>
           </div>
-          <div class="ver">Version v0.261227.1209</div>
+          <div class="ver">Version v0.261231.1001</div>
         </div>
       </div>
     </div>
@@ -2091,7 +2091,7 @@ const I18N_EN = {
 "🏁 Étapes (distance, dénivelé, verrouillage)": "🏁 Stages (distance, elevation, locking)",
 "📐 Mesurer un cap / liste des virages": "📐 Measure a heading / list of turns",
 "⛰️ Altitude et horaires (profil, 3D, horodatage)": "⛰️ Altitude and timing (profile, 3D, timestamps)",
-"📍 Marqueurs (refuges, eau, repères)": "📍 Markers (shelters, water, landmarks)",
+"📍 POI (refuges, eau, repères)": "📍 POIs (shelters, water, landmarks)",
 "🔍 Contrôler les notes (comparer deux sources)": "🔍 Check the notes (compare two sources)",
 "Fichiers": "Files",
 "🗂️ Enregistrer le projet (.json)": "🗂️ Save the project (.json)",
@@ -2719,21 +2719,20 @@ const I18N_EN = {
 "Plusieurs traces": "Several tracks",
 "Toutes à la suite": "All one after the other",
 "Icône": "Icon",
-// --- marqueurs
-"📍 Marqueurs": "📍 Markers",
-"Marqueurs": "Markers",
+// --- POI (marqueurs)
+"📍 POI": "📍 POIs",
 "Zoome davantage (la zone visible est trop grande).": "Zoom in more (the visible area is too large).",
 "Recherche sur OpenStreetMap…": "Searching OpenStreetMap…",
 "(OSM) — clique pour ajouter": "(OSM) — click to add",
 "résultat": "result",
 "(en transparence) : clique sur un pour l’ajouter.": "(translucent): click one to add it.",
 "Rien trouvé dans cette zone.": "Nothing found in this area.",
-"Aucun marqueur pour l’instant.": "No marker yet.",
+"Aucun POI pour l’instant.": "No POI yet.",
 "Les ajouter au GPX exporté": "Add them to the exported GPX",
 "Masquer les résultats OSM": "Hide OSM results",
 "🔎 Refuges, eau, carburant (zone visible)": "🔎 Shelters, water, fuel (visible area)",
 "Ajouter sur la carte": "Add on the map",
-"Clique sur la carte pour placer le marqueur.": "Click on the map to place the marker.",
+"Clique sur la carte pour placer le POI.": "Click on the map to place the POI.",
 // --- altitude / horaires
 "Altitude et horaires": "Altitude and timing",
 "· nettoyé": "· cleaned",
@@ -2901,8 +2900,8 @@ Object.assign(I18N_EN, {
 "Réduit le nombre de points du trait choisi en gardant sa forme (clique plusieurs fois pour simplifier davantage)": "Reduces the number of points of the selected line while keeping its shape (click several times to simplify further)",
 "Texte": "Text",
 "Texte principal": "Main text",
-"Nouveau marqueur": "New marker",
-"Marqueur": "Marker",
+"Nouveau POI": "New POI",
+"POI": "POI",
 "Nom": "Name",
 "Nettoyer": "Clean up",
 "Recentrer": "Recenter",
@@ -2978,11 +2977,10 @@ Object.assign(I18N_EN, {
   '👁 Google Street View': '👁 Google Street View',
   '🗺️ Google Maps': '🗺️ Google Maps',
   '🔎 Autour d’ici': '🔎 Around here',
-  '📍 Ajouter un marqueur ici': '📍 Add a marker here',
+  '📍 Ajouter un POI ici': '📍 Add a POI here',
   'Autour d’ici': 'Around here',
   'Rayon': 'Radius',
   'Notes du roadbook': 'Roadbook notes',
-  'Marqueurs': 'Markers',
   'Repères et panneaux écartés': 'Skipped landmarks and signs',
   '🔎 POI autour de la trace…': '🔎 POIs around the track…',
   'POI autour de la trace': 'POIs around the track',
@@ -8183,14 +8181,14 @@ function prefsDialog() {
   asBind(m);
   m.querySelector('#prefFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) prefsImport(f); });
 }
-/* ---------- Clic droit sur la carte : Street View, Google Maps, ajouter un marqueur ---------- */
+/* ---------- Clic droit sur la carte : Street View, Google Maps, ajouter un POI ---------- */
 function rightClickMenu(ll) {
   const la = ll.lat.toFixed(6), lo = ll.lng.toFixed(6);
   const sv = `https://www.google.com/maps?q=&layer=c&cbll=${la},${lo}`;      // cbll : Google cale sur le panorama le plus proche (le lien « pano/viewpoint » donnait un écran noir)
   const gm = `https://www.google.com/maps/search/?api=1&query=${la},${lo}`;
   const pop = L.popup({ closeButton: false, className: 'svpop', offset: [0, 4] }).setLatLng(ll)
     .setContent(`<a class="svlnk" href="${sv}" target="_blank" rel="noopener">👁 Google Street View</a><a class="svlnk" href="${gm}" target="_blank" rel="noopener">🗺️ Google Maps</a>`
-      + `<a class="svlnk" href="#" data-a="mark">📍 Ajouter un marqueur ici</a><div class="svco">${la}, ${lo}</div>`).openOn(map);
+      + `<a class="svlnk" href="#" data-a="mark">📍 Ajouter un POI ici</a><div class="svco">${la}, ${lo}</div>`).openOn(map);
   pop.getElement().querySelectorAll('[data-a]').forEach(el => el.addEventListener('click', ev => {
     ev.preventDefault(); map.closePopup();
     markForm({ lat: +la, lon: +lo, icon: 'pin', name: '', desc: '' }, true);
@@ -8526,8 +8524,8 @@ function importWptGPX(txt, fileName) {
   });
   const md = doc.getElementsByTagNameNS('*', 'metadata')[0], mn = md && Array.from(md.children).find(c => c.localName === 'name');
   const marks = [];
-  for (const w of Array.from(doc.getElementsByTagNameNS('*', 'wpt'))) {      // marqueurs de la carte (type « Marqueur »)
-    const ty = first(w, 'type'); if (!ty || ty.textContent.trim() !== 'Marqueur') continue;
+  for (const w of Array.from(doc.getElementsByTagNameNS('*', 'wpt'))) {      // POI de la carte (type « Marqueur »)
+    const ty = first(w, 'type'); if (!ty || !/^(Marqueur|POI)$/.test(ty.textContent.trim())) continue;
     const sy = ((first(w, 'sym') || {}).textContent || '').trim(), ic = MARK_ICONS.find(x => x[2] === sy) || MARK_ICONS[MARK_ICONS.length - 1];
     marks.push({ id: Date.now() + marks.length, lat: num(w.getAttribute('lat')), lon: num(w.getAttribute('lon')), icon: ic[0], name: ((first(w, 'name') || {}).textContent || '').trim(), desc: ((first(w, 'desc') || {}).textContent || '').trim() });
   }
@@ -8842,8 +8840,8 @@ async function loadFile(file) {
       if (r && r.notes.length) {
         const nd = r.notes.filter(n => n.wp && (n.wp.desc || n.wp.descB)).length;
         const ok = await new Promise(res => openModal(gpsOffT('Reprendre les notes du GPX ?', 'Bring in the notes from this GPX?'), gpsOffT(
-          `<p>Ce GPX contient la trace <b>et ${r.notes.length} waypoints</b>${nd ? ` (dont <b>${nd}</b> avec description, images ou PDF)` : ''}${r.marks.length ? `, ${r.marks.length} marqueur(s)` : ''}${r.rules ? ', un règlement particulier' : ''}.</p><p>Les reprendre avec la trace ? « Trace seule » ne charge que le tracé.</p>`,
-          `<p>This GPX contains the track <b>and ${r.notes.length} waypoints</b>${nd ? ` (<b>${nd}</b> with description, images or PDF)` : ''}${r.marks.length ? `, ${r.marks.length} marker(s)` : ''}${r.rules ? ', a special regulation' : ''}.</p><p>Bring them in with the track? “Track only” loads just the line.</p>`),
+          `<p>Ce GPX contient la trace <b>et ${r.notes.length} waypoints</b>${nd ? ` (dont <b>${nd}</b> avec description, images ou PDF)` : ''}${r.marks.length ? `, ${r.marks.length} POI` : ''}${r.rules ? ', un règlement particulier' : ''}.</p><p>Les reprendre avec la trace ? « Trace seule » ne charge que le tracé.</p>`,
+          `<p>This GPX contains the track <b>and ${r.notes.length} waypoints</b>${nd ? ` (<b>${nd}</b> with description, images or PDF)` : ''}${r.marks.length ? `, ${r.marks.length} POI(s)` : ''}${r.rules ? ', a special regulation' : ''}.</p><p>Bring them in with the track? “Track only” loads just the line.</p>`),
           [{ label: gpsOffT('Trace seule', 'Track only'), onClick: () => res(false) }, { label: gpsOffT('Reprendre les notes', 'Bring in notes'), cls: 'primary', onClick: () => res(true) }]));
         if (ok) {
           if (drawing) setDrawing(false); trAdd();
@@ -9178,7 +9176,7 @@ function pickTrack(g) {
     m.querySelectorAll('.trkPick').forEach(el => el.onclick = () => { const t = g.trks[+el.dataset.i]; modalOpts = null; closeModal(); res({ ll: t.ll, name: t.name }); });
   });
 }
-// --- marqueurs
+// --- POI (marqueurs)
 const markIcon = k => (MARK_ICONS.find(x => x[0] === k) || MARK_ICONS[MARK_ICONS.length - 1]);
 function renderMarks() {
   markLayer.clearLayers();
@@ -9190,7 +9188,7 @@ function renderMarks() {
 }
 function markForm(mk, isNew, cand) {
   const opts = MARK_ICONS.map(x => `<option value="${x[0]}" ${x[0] === mk.icon ? 'selected' : ''}>${x[1]} ${x[2]}</option>`).join('');
-  const m = openModal(isNew ? 'Nouveau marqueur' : 'Marqueur', `<label>Icône <select id="mkIcon">${opts}</select></label>
+  const m = openModal(isNew ? 'Nouveau POI' : 'POI', `<label>Icône <select id="mkIcon">${opts}</select></label>
     <label style="display:block;margin-top:8px">Nom <input id="mkName" type="text" value="${esc(mk.name || '')}" style="width:100%"></label>
     <label style="display:block;margin-top:8px">Description <textarea id="mkDesc" rows="3" style="width:100%">${esc(mk.desc || '')}</textarea></label>`,
     [...(isNew ? [] : [{ label: 'Supprimer', onClick: () => { S.marks = S.marks.filter(x => x !== mk); renderMarks(); save(); } }]), 'sp', { label: 'Annuler' },
@@ -9217,11 +9215,11 @@ async function searchOSMmarks() {
   } catch (e) { toast('Recherche impossible : ' + (e.message || e), 'err'); }
 }
 function marksDialog() {
-  const rows = (S.marks || []).map((mk, i) => `<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><span style="font-size:18px">${markIcon(mk.icon)[1]}</span><span style="flex:1">${esc(mk.name || markIcon(mk.icon)[2])}</span><button class="mbtn mkEd" data-i="${i}">✎</button></div>`).join('') || '<div style="color:#8a8478">Aucun marqueur pour l’instant.</div>';
-  const m = openModal('Marqueurs', `<div style="max-height:40vh;overflow:auto">${rows}</div>
+  const rows = (S.marks || []).map((mk, i) => `<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><span style="font-size:18px">${markIcon(mk.icon)[1]}</span><span style="flex:1">${esc(mk.name || markIcon(mk.icon)[2])}</span><button class="mbtn mkEd" data-i="${i}">✎</button></div>`).join('') || '<div style="color:#8a8478">Aucun POI pour l’instant.</div>';
+  const m = openModal('POI', `<div style="max-height:40vh;overflow:auto">${rows}</div>
     <label style="display:block;margin-top:10px"><input type="checkbox" id="mkExp" ${S.settings.marksExport !== false ? 'checked' : ''}> Les ajouter au GPX exporté</label>`,
     ['sp', ...(candLayer.getLayers().length ? [{ label: 'Masquer les résultats OSM', onClick: () => candLayer.clearLayers() }] : []),
-      { label: '🔎 Refuges, eau, carburant (zone visible)', onClick: searchOSMmarks }, { label: 'Ajouter sur la carte', onClick: () => { markPick = true; toast('Clique sur la carte pour placer le marqueur.', 'ok'); } }, { label: 'Fermer', cls: 'primary' }]);
+      { label: '🔎 Refuges, eau, carburant (zone visible)', onClick: searchOSMmarks }, { label: 'Ajouter sur la carte', onClick: () => { markPick = true; toast('Clique sur la carte pour placer le POI.', 'ok'); } }, { label: 'Fermer', cls: 'primary' }]);
   m.querySelector('#mkExp').onchange = e => { S.settings.marksExport = e.target.checked; save(); };
   m.querySelectorAll('.mkEd').forEach(el => el.onclick = () => { modalOpts = null; closeModal(); markForm(S.marks[+el.dataset.i], false); });
 }

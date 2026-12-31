@@ -60,8 +60,8 @@ function importWptGPX(txt, fileName) {
   });
   const md = doc.getElementsByTagNameNS('*', 'metadata')[0], mn = md && Array.from(md.children).find(c => c.localName === 'name');
   const marks = [];
-  for (const w of Array.from(doc.getElementsByTagNameNS('*', 'wpt'))) {      // marqueurs de la carte (type « Marqueur »)
-    const ty = first(w, 'type'); if (!ty || ty.textContent.trim() !== 'Marqueur') continue;
+  for (const w of Array.from(doc.getElementsByTagNameNS('*', 'wpt'))) {      // POI de la carte (type « Marqueur »)
+    const ty = first(w, 'type'); if (!ty || !/^(Marqueur|POI)$/.test(ty.textContent.trim())) continue;
     const sy = ((first(w, 'sym') || {}).textContent || '').trim(), ic = MARK_ICONS.find(x => x[2] === sy) || MARK_ICONS[MARK_ICONS.length - 1];
     marks.push({ id: Date.now() + marks.length, lat: num(w.getAttribute('lat')), lon: num(w.getAttribute('lon')), icon: ic[0], name: ((first(w, 'name') || {}).textContent || '').trim(), desc: ((first(w, 'desc') || {}).textContent || '').trim() });
   }

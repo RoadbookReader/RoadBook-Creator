@@ -44,8 +44,8 @@ async function loadFile(file) {
       if (r && r.notes.length) {
         const nd = r.notes.filter(n => n.wp && (n.wp.desc || n.wp.descB)).length;
         const ok = await new Promise(res => openModal(gpsOffT('Reprendre les notes du GPX ?', 'Bring in the notes from this GPX?'), gpsOffT(
-          `<p>Ce GPX contient la trace <b>et ${r.notes.length} waypoints</b>${nd ? ` (dont <b>${nd}</b> avec description, images ou PDF)` : ''}${r.marks.length ? `, ${r.marks.length} marqueur(s)` : ''}${r.rules ? ', un règlement particulier' : ''}.</p><p>Les reprendre avec la trace ? « Trace seule » ne charge que le tracé.</p>`,
-          `<p>This GPX contains the track <b>and ${r.notes.length} waypoints</b>${nd ? ` (<b>${nd}</b> with description, images or PDF)` : ''}${r.marks.length ? `, ${r.marks.length} marker(s)` : ''}${r.rules ? ', a special regulation' : ''}.</p><p>Bring them in with the track? “Track only” loads just the line.</p>`),
+          `<p>Ce GPX contient la trace <b>et ${r.notes.length} waypoints</b>${nd ? ` (dont <b>${nd}</b> avec description, images ou PDF)` : ''}${r.marks.length ? `, ${r.marks.length} POI` : ''}${r.rules ? ', un règlement particulier' : ''}.</p><p>Les reprendre avec la trace ? « Trace seule » ne charge que le tracé.</p>`,
+          `<p>This GPX contains the track <b>and ${r.notes.length} waypoints</b>${nd ? ` (<b>${nd}</b> with description, images or PDF)` : ''}${r.marks.length ? `, ${r.marks.length} POI(s)` : ''}${r.rules ? ', a special regulation' : ''}.</p><p>Bring them in with the track? “Track only” loads just the line.</p>`),
           [{ label: gpsOffT('Trace seule', 'Track only'), onClick: () => res(false) }, { label: gpsOffT('Reprendre les notes', 'Bring in notes'), cls: 'primary', onClick: () => res(true) }]));
         if (ok) {
           if (drawing) setDrawing(false); trAdd();
@@ -380,7 +380,7 @@ function pickTrack(g) {
     m.querySelectorAll('.trkPick').forEach(el => el.onclick = () => { const t = g.trks[+el.dataset.i]; modalOpts = null; closeModal(); res({ ll: t.ll, name: t.name }); });
   });
 }
-// --- marqueurs
+// --- POI (marqueurs)
 const markIcon = k => (MARK_ICONS.find(x => x[0] === k) || MARK_ICONS[MARK_ICONS.length - 1]);
 function renderMarks() {
   markLayer.clearLayers();
@@ -392,7 +392,7 @@ function renderMarks() {
 }
 function markForm(mk, isNew, cand) {
   const opts = MARK_ICONS.map(x => `<option value="${x[0]}" ${x[0] === mk.icon ? 'selected' : ''}>${x[1]} ${x[2]}</option>`).join('');
-  const m = openModal(isNew ? 'Nouveau marqueur' : 'Marqueur', `<label>Icône <select id="mkIcon">${opts}</select></label>
+  const m = openModal(isNew ? 'Nouveau POI' : 'POI', `<label>Icône <select id="mkIcon">${opts}</select></label>
     <label style="display:block;margin-top:8px">Nom <input id="mkName" type="text" value="${esc(mk.name || '')}" style="width:100%"></label>
     <label style="display:block;margin-top:8px">Description <textarea id="mkDesc" rows="3" style="width:100%">${esc(mk.desc || '')}</textarea></label>`,
     [...(isNew ? [] : [{ label: 'Supprimer', onClick: () => { S.marks = S.marks.filter(x => x !== mk); renderMarks(); save(); } }]), 'sp', { label: 'Annuler' },
@@ -419,11 +419,11 @@ async function searchOSMmarks() {
   } catch (e) { toast('Recherche impossible : ' + (e.message || e), 'err'); }
 }
 function marksDialog() {
-  const rows = (S.marks || []).map((mk, i) => `<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><span style="font-size:18px">${markIcon(mk.icon)[1]}</span><span style="flex:1">${esc(mk.name || markIcon(mk.icon)[2])}</span><button class="mbtn mkEd" data-i="${i}">✎</button></div>`).join('') || '<div style="color:#8a8478">Aucun marqueur pour l’instant.</div>';
-  const m = openModal('Marqueurs', `<div style="max-height:40vh;overflow:auto">${rows}</div>
+  const rows = (S.marks || []).map((mk, i) => `<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><span style="font-size:18px">${markIcon(mk.icon)[1]}</span><span style="flex:1">${esc(mk.name || markIcon(mk.icon)[2])}</span><button class="mbtn mkEd" data-i="${i}">✎</button></div>`).join('') || '<div style="color:#8a8478">Aucun POI pour l’instant.</div>';
+  const m = openModal('POI', `<div style="max-height:40vh;overflow:auto">${rows}</div>
     <label style="display:block;margin-top:10px"><input type="checkbox" id="mkExp" ${S.settings.marksExport !== false ? 'checked' : ''}> Les ajouter au GPX exporté</label>`,
     ['sp', ...(candLayer.getLayers().length ? [{ label: 'Masquer les résultats OSM', onClick: () => candLayer.clearLayers() }] : []),
-      { label: '🔎 Refuges, eau, carburant (zone visible)', onClick: searchOSMmarks }, { label: 'Ajouter sur la carte', onClick: () => { markPick = true; toast('Clique sur la carte pour placer le marqueur.', 'ok'); } }, { label: 'Fermer', cls: 'primary' }]);
+      { label: '🔎 Refuges, eau, carburant (zone visible)', onClick: searchOSMmarks }, { label: 'Ajouter sur la carte', onClick: () => { markPick = true; toast('Clique sur la carte pour placer le POI.', 'ok'); } }, { label: 'Fermer', cls: 'primary' }]);
   m.querySelector('#mkExp').onchange = e => { S.settings.marksExport = e.target.checked; save(); };
   m.querySelectorAll('.mkEd').forEach(el => el.onclick = () => { modalOpts = null; closeModal(); markForm(S.marks[+el.dataset.i], false); });
 }

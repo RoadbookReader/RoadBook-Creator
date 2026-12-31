@@ -20,7 +20,7 @@ nav{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid 
 <li><a href="#5-the-notes">The notes</a>: read, edit, add, symbols</li>
 <li><a href="#6-the-tulips">The tulips</a>: read, editor, two-source check</li>
 <li><a href="#7-waypoints-zones-dangers">Waypoints, speed zones, dangers, fuel</a></li>
-<li><a href="#8-analysis-tools">Analysis tools</a>: headings, altitude, timing, markers</li>
+<li><a href="#8-analysis-tools">Analysis tools</a>: headings, altitude, timing, POIs</li>
 <li><a href="#9-map-base-maps-and-layers">Map, base maps and layers</a>: heatmap, cadastre…</li>
 <li><a href="#10-particular-rules">Particular rules</a>: penalties in time or points</li>
 <li><a href="#11-files-export-printing">Files</a>: saving, GPX export, import, printing, installation</li>
@@ -59,7 +59,7 @@ nav{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid 
 <h3 id="the-menu">The ⋯ menu</h3>
 <p>The menu is organised in four collapsible sections (touch a title to open it; only one is open at a time). The app version is shown at the bottom.</p>
 <table><thead><tr><th>Section</th><th>Content</th><th>Details</th></tr></thead><tbody>
-<tr><td>🛠 Tools</td><td>Stages · Measure a heading / list of turns · Altitude and timing · Markers · Check the notes · Last generation report</td><td>chapters 2, 6 and 8</td></tr>
+<tr><td>🛠 Tools</td><td>Stages · Measure a heading / list of turns · Altitude and timing · POIs · Check the notes · Last generation report</td><td>chapters 2, 6 and 8</td></tr>
 <tr><td>🗂 Project</td><td>Save the project (.json) · New roadbook · Save / Load OSM paths</td><td>chapter 11</td></tr>
 <tr><td>⚙️ Settings</td><td>Generation settings · My settings · Particular rules · Theme · Language</td><td>chapters 4, 10, 11</td></tr>
 <tr><td>❓ Help</td><td>Help · User manual</td><td>chapter 12</td></tr>
@@ -69,7 +69,7 @@ nav{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid 
 <p>The “Place, address or coordinates” field at the top left of the map accepts a place name, an address or coordinates. In France it uses the IGN geocoder; elsewhere, Photon (OpenStreetMap). A marker appears for a few seconds on the place found.</p>
 <div class="ex"><b>Example</b> Type “Saint-Aignan” to centre the map before drawing a route, or paste coordinates to go straight to a point given by the organiser.</div>
 <h3 id="right-click-on-the-map">Right click on the map</h3>
-<p>A right click (or a long press on a touch screen) on the map or on the track opens a bubble: 👁 <em>Google Street View</em> (nearest panorama, in a new tab), 🗺️ <em>Google Maps</em> (opens the place) and 📍 <em>Add a marker here</em>. No note is added.</p>
+<p>A right click (or a long press on a touch screen) on the map or on the track opens a bubble: 👁 <em>Google Street View</em> (nearest panorama, in a new tab), 🗺️ <em>Google Maps</em> (opens the place) and 📍 <em>Add a POI here</em>. No note is added.</p>
 <p><figure><img src="img/en/40_street_view.jpg" alt="The right-click bubble" loading="lazy"><figcaption>The right-click bubble</figcaption></figure></p>
 <div class="why"><b>Why</b> To “virtually” check a doubtful junction (gate, barrier, sign) before deciding on the note.</div>
 <h3 id="theme">Theme</h3>
@@ -86,7 +86,7 @@ nav{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid 
 <p>📂 <strong>Open GPX</strong> accepts several kinds of files:</p>
 <table><thead><tr><th>File</th><th>What happens</th></tr></thead><tbody>
 <tr><td>GPX with a track</td><td>The track is shown on the map. There are no notes yet: run “Generate roadbook”.</td></tr>
-<tr><td>GPX exported by the app without the project, but with its waypoints</td><td>A window offers to <strong>bring in the notes</strong> with the track: waypoints, distances, descriptions (text, images, PDF), markers and the special regulation are read back. Drawn tulips come back as images; to get every editable detail, export “with project”. “Track only” loads just the line.</td></tr>
+<tr><td>GPX exported by the app without the project, but with its waypoints</td><td>A window offers to <strong>bring in the notes</strong> with the track: waypoints, distances, descriptions (text, images, PDF), POIs and the special regulation are read back. Drawn tulips come back as images; to get every editable detail, export “with project”. “Track only” loads just the line.</td></tr>
 <tr><td>“Roadbook + project” GPX (exported by the app)</td><td>The complete roadbook is restored: track, notes, edited tulips, waypoints, settings.</td></tr>
 <tr><td>Project <code>.json</code></td><td>Same, from the file saved with 🗂️ Save.</td></tr>
 <tr><td>GPX without a track (waypoints and images)</td><td>Import of a roadbook from another source: see chapter 11.</td></tr>
@@ -299,11 +299,11 @@ nav{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid 
 <p>⋯ › Tools › <strong>Altitude and timing</strong>: <strong>Compute altitude</strong> gives the profile and the 3D view (internet required). <strong>Timestamping</strong> estimates the times: start time, average speed (with or without taking the slope into account), duration and finish per stage. The <strong>Add the times (and altitude) to the exported GPX track</strong> checkbox writes them into the track.</p>
 <p><strong>Altitude source.</strong> Without a key, altitudes come from <strong>Open-Meteo</strong>. If you have a <strong>GPXZ</strong> account (gpxz.io), the <strong>🔑 GPXZ</strong> button in this window lets you enter your key: the computation (and the stage elevation) then uses GPXZ. After adding or removing the key, click <strong>Recompute altitude</strong>. The source used is shown under the profile. If GPXZ refuses the key, reaches its quota or does not answer, a message says so and Open-Meteo is used. The key stays in this browser (never in the GPX or the project). The free GPXZ plan (100 requests per day, one per computation) is for testing only.</p>
 <div class="ex"><b>Example</b> Start at 8:30, average speed 45 km/h: you read the estimated finish time of each stage, deduce the passing time at a CH, and put it in the roadbook description.</div>
-<h3 id="markers">Markers</h3>
-<p><figure><img src="img/en/20_marqueurs.jpg" alt="The markers window" loading="lazy"><figcaption>The markers window</figcaption></figure></p>
-<p>⋯ › Tools › <strong>Markers</strong> places useful landmarks on the map: shelters, water, fuel. <strong>Shelters, water, fuel (visible area)</strong> searches for them in the displayed area; <strong>Add on the map</strong> places a marker by hand (like “📍 Add a marker here” of the right click; icons: Shelter, Water, Fuel, Meal, Bivouac, Danger, Photo, Parking, Viewpoint, Landmark). The <strong>Add them to the exported GPX</strong> checkbox includes them in the file.</p>
+<h3 id="poi">POIs (points of interest)</h3>
+<p><figure><img src="img/en/20_marqueurs.jpg" alt="The POI window" loading="lazy"><figcaption>The POI window</figcaption></figure></p>
+<p>⋯ › Tools › <strong>POIs</strong> places useful landmarks on the map: shelters, water, fuel. <strong>Shelters, water, fuel (visible area)</strong> searches for them in the displayed area; <strong>Add on the map</strong> places a POI by hand (like “📍 Add a POI here” of the right click; icons: Shelter, Water, Fuel, Meal, Bivouac, Danger, Photo, Parking, Viewpoint, Landmark). The <strong>Add them to the exported GPX</strong> checkbox includes them in the file.</p>
 <div class="why"><b>Why</b> They are not part of the roadbook (no notes): they are comfort information — where to find water, a shelter — for preparation or safety.</div>
-<div class="tip"><b>Careful</b> The map markers are not included in the “GPX Orienteering mode”.</div>
+<div class="tip"><b>Careful</b> The map POIs are not included in the “GPX Orienteering mode”.</div>
 <h3 id="last-report">Last generation report</h3>
 <p>Reopens the report of the last generation (also via the 📋 button of the bar): notes kept, warnings, discarded obstacles (chapter 3).</p>
 <h2 id="9-map-base-maps-and-layers">9. Map, base maps and layers</h2>
@@ -338,7 +338,7 @@ nav{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid 
 <p>Shows the cadastre parcels. In France, public roads and paths are usually <em>outside</em> parcels (the white gaps between them); a path running <em>inside</em> a parcel is therefore more likely private. Best seen from zoom 15.</p>
 <div class="tip"><b>Careful</b> It is a hint, not proof: the cadastre outlines can be shifted by several metres from the ground, and it does not replace signs or local orders.</div>
 <h3 id="the-right-click">Right click on the map</h3>
-<p>See chapter 1: Street View, Google Maps, adding a marker.</p>
+<p>See chapter 1: Street View, Google Maps, adding a POI.</p>
 <h2 id="10-particular-rules">10. Particular rules</h2>
 <div class="why"><b>Why</b> By default the reader applies the FIM rules. But many events (orienteering, navigation, local rallies) have their own penalties: a missed point costs 10 points rather than 15 minutes, distance travelled counts, etc. A <strong>particular rule set</strong> lets the organiser define them once, in the generator; it is written into the GPX, the reader detects it, applies it and shows it to riders (name, description, penalties).</div>
 <h3 id="open-and-create-a-profile">Open and create a profile</h3>
@@ -378,7 +378,7 @@ nav{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid 
 <h3 id="exporting-the-gpx">Exporting the GPX</h3>
 <p><figure><img src="img/en/22_export_choix.jpg" alt="Choice of the GPX content" loading="lazy"><figcaption>Choice of the GPX content</figcaption></figure></p>
 <p>💾 <strong>Export GPX</strong> opens a choice window, with the <strong>Particular rules included</strong> list (chapter 10):</p>
-<table><thead><tr><th>Choice</th><th>Content</th><th>Use it for</th></tr></thead><tbody><tr><td>GPX Roadbook + Project</td><td>Notes + waypoints + track + the complete project embedded (about 170 KB more). The reader ignores the project</td><td>Keeping an editable version: reopening this GPX in the editor restores the roadbook and lets you modify it</td></tr><tr><td>GPX Full roadbook</td><td>Notes + waypoints + track. Light file</td><td>Giving the roadbook to a rider or reading it in your reader. No editable resume</td></tr><tr><td>GPX Roadbook mode</td><td>Notes + waypoints, without the track</td><td>A reader that already has the track elsewhere</td></tr><tr><td>GPX Track mode</td><td>Track + waypoints, without the roadbook notes. Very light</td><td>Navigating on the track with its checkpoints, zones and fuel, without the tulips</td></tr><tr><td>GPX Orienteering mode</td><td>Waypoints only (the map markers are not included)</td><td>Orienteering navigation: only the points to reach matter</td></tr></tbody></table>
+<table><thead><tr><th>Choice</th><th>Content</th><th>Use it for</th></tr></thead><tbody><tr><td>GPX Roadbook + Project</td><td>Notes + waypoints + track + the complete project embedded (about 170 KB more). The reader ignores the project</td><td>Keeping an editable version: reopening this GPX in the editor restores the roadbook and lets you modify it</td></tr><tr><td>GPX Full roadbook</td><td>Notes + waypoints + track. Light file</td><td>Giving the roadbook to a rider or reading it in your reader. No editable resume</td></tr><tr><td>GPX Roadbook mode</td><td>Notes + waypoints, without the track</td><td>A reader that already has the track elsewhere</td></tr><tr><td>GPX Track mode</td><td>Track + waypoints, without the roadbook notes. Very light</td><td>Navigating on the track with its checkpoints, zones and fuel, without the tulips</td></tr><tr><td>GPX Orienteering mode</td><td>Waypoints only (the map POIs are not included)</td><td>Orienteering navigation: only the points to reach matter</td></tr></tbody></table>
 <p>The file is an OpenRally GPX v1.0.3: tulips and notes as images, distance, heading, danger, waypoints with their opening and validation radii, DZ / FZ zones with speed, fuel, DN neutralisation (duration), time limit, roadbook description, particular rules and the snapped track. The Track and Orienteering modes only keep the points that carry a waypoint, a zone or fuel, without tulip or note images: try them in your reader first.</p>
 <div class="tip"><b>Careful</b> Always export once as “Roadbook + Project” before distributing the light version: it is the only one that lets you touch up the roadbook later.</div>
 <h3 id="non-standard">What only your reader can read (non-standard)</h3>
