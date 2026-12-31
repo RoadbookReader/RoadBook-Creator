@@ -20,7 +20,7 @@ nav{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid 
 <li><a href="#5-les-notes">Les notes</a> : lire, modifier, ajouter, symboles</li>
 <li><a href="#6-les-tulipes">Les tulipes</a> : lire, éditeur, contrôle de deux sources</li>
 <li><a href="#7-waypoints-zones-dangers">Waypoints, zones de vitesse, dangers, carburant</a></li>
-<li><a href="#8-outils-danalyse">Outils d’analyse</a> : caps, altitude, horaires, marqueurs</li>
+<li><a href="#8-outils-danalyse">Outils d’analyse</a> : caps, altitude, horaires, POI</li>
 <li><a href="#9-carte-fonds-et-couches">Carte, fonds et couches</a> : heatmap, cadastre…</li>
 <li><a href="#10-règlements-particuliers">Règlements particuliers</a> : pénalités en temps ou en points</li>
 <li><a href="#11-fichiers-export-impression">Fichiers</a> : sauvegarde, export GPX, import, impression, installation</li>
@@ -59,7 +59,7 @@ nav{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid 
 <h3 id="le-menu">Le menu ⋯</h3>
 <p>Le menu est organisé en quatre sections repliables (on touche le titre pour déplier ; une seule est ouverte à la fois). La version de l’appli est indiquée en bas.</p>
 <table><thead><tr><th>Section</th><th>Contenu</th><th>Détail</th></tr></thead><tbody>
-<tr><td>🛠 Outils</td><td>Étapes · Mesurer un cap / liste des virages · Altitude et horaires · Marqueurs · Contrôler les notes · Dernier rapport de génération</td><td>chapitres 2, 6 et 8</td></tr>
+<tr><td>🛠 Outils</td><td>Étapes · Mesurer un cap / liste des virages · Altitude et horaires · POI · Contrôler les notes · Dernier rapport de génération</td><td>chapitres 2, 6 et 8</td></tr>
 <tr><td>🗂 Projet</td><td>Enregistrer le projet (.json) · Nouveau roadbook · Enregistrer / Charger des chemins OSM</td><td>chapitre 11</td></tr>
 <tr><td>⚙️ Réglages</td><td>Réglages de génération · Mes réglages · Règlements particuliers · Thème · Langue / Language</td><td>chapitres 4, 10, 11</td></tr>
 <tr><td>❓ Aide</td><td>Aide · Manuel d’utilisation</td><td>chapitre 12</td></tr>
@@ -69,7 +69,7 @@ nav{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid 
 <p>Le champ « Lieu, adresse ou coordonnées » en haut à gauche de la carte accepte un nom de lieu, une adresse ou des coordonnées. En France, il utilise le géocodeur de l’IGN ; ailleurs, Photon (OpenStreetMap). Un repère apparaît quelques secondes sur le lieu trouvé.</p>
 <div class="ex"><b>Exemple</b> Tape « Saint-Aignan » pour centrer la carte avant de dessiner un parcours, ou colle des coordonnées pour aller droit à un point donné par l’organisateur.</div>
 <h3 id="clic-droit-sur-la-carte">Clic droit sur la carte</h3>
-<p>Un clic droit (ou un appui long sur écran tactile) sur la carte ou sur la trace ouvre une bulle : 👁 <em>Google Street View</em> (panorama le plus proche, dans un nouvel onglet), 🗺️ <em>Google Maps</em> (ouvre le lieu) et 📍 <em>Ajouter un marqueur ici</em>. Aucune note n’est ajoutée.</p>
+<p>Un clic droit (ou un appui long sur écran tactile) sur la carte ou sur la trace ouvre une bulle : 👁 <em>Google Street View</em> (panorama le plus proche, dans un nouvel onglet), 🗺️ <em>Google Maps</em> (ouvre le lieu) et 📍 <em>Ajouter un POI ici</em>. Aucune note n’est ajoutée.</p>
 <p><figure><img src="img/40_street_view.jpg" alt="La bulle du clic droit" loading="lazy"><figcaption>La bulle du clic droit</figcaption></figure></p>
 <div class="why"><b>Pourquoi</b> Pour vérifier sur place « virtuellement » un carrefour douteux (portail, barrière, panneau) avant de décider de la note.</div>
 <h3 id="thème">Thème</h3>
@@ -86,7 +86,7 @@ nav{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid 
 <p>📂 <strong>Ouvrir GPX</strong> accepte plusieurs types de fichiers :</p>
 <table><thead><tr><th>Fichier</th><th>Ce qui se passe</th></tr></thead><tbody>
 <tr><td>GPX avec une trace</td><td>La trace s’affiche sur la carte. Il n’y a pas encore de notes : on lance « Générer le roadbook ».</td></tr>
-<tr><td>GPX exporté par l’appli, sans le projet, mais avec ses waypoints</td><td>Une fenêtre propose de <strong>reprendre les notes</strong> avec la trace : waypoints, distances, descriptions (texte, images, PDF), marqueurs et règlement particulier sont relus. Les tulipes dessinées reviennent sous forme d’images ; pour retrouver tout le détail modifiable, exporte « avec projet ». « Trace seule » ne charge que le tracé.</td></tr>
+<tr><td>GPX exporté par l’appli, sans le projet, mais avec ses waypoints</td><td>Une fenêtre propose de <strong>reprendre les notes</strong> avec la trace : waypoints, distances, descriptions (texte, images, PDF), POI et règlement particulier sont relus. Les tulipes dessinées reviennent sous forme d’images ; pour retrouver tout le détail modifiable, exporte « avec projet ». « Trace seule » ne charge que le tracé.</td></tr>
 <tr><td>GPX « roadbook + projet » (exporté par l’appli)</td><td>Le roadbook complet est restauré : trace, notes, tulipes retouchées, waypoints, réglages.</td></tr>
 <tr><td>Projet <code>.json</code></td><td>Même chose, depuis le fichier enregistré par 🗂️ Sauvegarder.</td></tr>
 <tr><td>GPX sans trace (waypoints et images)</td><td>Import d’un roadbook venu d’une autre source : voir chapitre 11.</td></tr>
@@ -299,11 +299,13 @@ nav{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid 
 <p>⋯ › Outils › <strong>Altitude et horaires</strong> : <strong>Calculer l’altitude</strong> donne le profil et la vue 3D (internet nécessaire). L’<strong>Horodatage</strong> estime les horaires : heure de départ, vitesse moyenne (avec ou sans tenir compte de la pente), durée et arrivée par étape. La case <strong>Ajouter les heures (et l’altitude) à la trace du GPX exporté</strong> les inscrit dans la trace.</p>
 <p><strong>Source des altitudes.</strong> Sans clé, elles viennent d’<strong>Open-Meteo</strong>. Si tu as un compte <strong>GPXZ</strong> (gpxz.io), le bouton <strong>🔑 GPXZ</strong> de cette fenêtre permet de saisir ta clé : le calcul (et celui du dénivelé des étapes) utilise alors GPXZ. Après avoir ajouté ou retiré la clé, clique sur <strong>Recalculer l’altitude</strong>. La source utilisée est indiquée sous le profil. Si GPXZ refuse la clé, atteint son quota ou ne répond pas, un message le dit et le calcul se fait avec Open-Meteo. La clé reste dans ce navigateur (jamais dans le GPX ni le projet). L’offre gratuite de GPXZ (100 requêtes par jour, une par calcul) est réservée aux tests.</p>
 <div class="ex"><b>Exemple</b> Départ à 8 h 30, vitesse moyenne 45 km/h : tu lis l’heure d’arrivée estimée de chaque étape, tu en déduis l’heure de passage d’un CH, tu l’indiques dans la description du roadbook.</div>
-<h3 id="marqueurs">Marqueurs</h3>
-<p><figure><img src="img/20_marqueurs.jpg" alt="La fenêtre des marqueurs" loading="lazy"><figcaption>La fenêtre des marqueurs</figcaption></figure></p>
-<p>⋯ › Outils › <strong>Marqueurs</strong> place sur la carte des repères utiles : refuges, eau, carburant. <strong>Refuges, eau, carburant (zone visible)</strong> les cherche dans la zone affichée ; <strong>Ajouter sur la carte</strong> pose un marqueur à la main (comme « 📍 Ajouter un marqueur ici » du clic droit). La case <strong>Les ajouter au GPX exporté</strong> les inclut dans le fichier.</p>
+<h3 id="poi">POI (points d’intérêt)</h3>
+<p><figure><img src="img/20_marqueurs.jpg" alt="La fenêtre des POI" loading="lazy"><figcaption>La fenêtre des POI</figcaption></figure></p>
+<p>⋯ › Outils › <strong>POI</strong> place sur la carte des repères utiles : refuges, eau, carburant. <strong>Refuges, eau, carburant (zone visible)</strong> les cherche dans la zone affichée ; <strong>Ajouter sur la carte</strong> pose un POI à la main (comme « 📍 Ajouter un POI ici » du clic droit). La case <strong>Les ajouter au GPX exporté</strong> les inclut dans le fichier.</p>
+<p><strong>🛣️ Le long de la trace…</strong> ajoute les POI tout seul : coche les types voulus (carburant, eau potable, refuges, restaurants, magasins…), indique la distance maximale de la trace en mètres (10 à 5000), puis <strong>Ajouter automatiquement</strong>. Chaque POI indique sa distance à la trace et le kilomètre. Une nouvelle recherche remplace les POI automatiques, jamais ceux que tu as posés ou modifiés à la main ; un bouton permet aussi de les retirer tous. Si tu modifies la trace, relance la recherche. Les lieux viennent d’OpenStreetMap : vérifie les points importants avant de partir.</p>
+<p><figure><img src="img/45_poi_trace.jpg" alt="POI le long de la trace" loading="lazy"><figcaption>Les POI ajoutés automatiquement le long de la trace</figcaption></figure></p>
 <div class="why"><b>Pourquoi</b> Ils ne font pas partie du roadbook (pas de notes) : ce sont des informations de confort — où trouver de l’eau, un abri — pour la préparation ou la sécurité.</div>
-<div class="tip"><b>Attention</b> Les marqueurs de la carte ne sont pas inclus dans le GPX « Mode Orientation ».</div>
+<div class="tip"><b>Dans le lecteur</b> Les POI exportés s’affichent sur la carte en mode Trace et en mode Orientation. Ce ne sont pas des waypoints : rien à valider.</div>
 <h3 id="dernier-rapport">Dernier rapport de génération</h3>
 <p>Rouvre le rapport de la dernière génération (aussi via le bouton 📋 de la barre) : notes gardées, avertissements, obstacles écartés (chapitre 3).</p>
 <h2 id="9-carte-fonds-et-couches">9. Carte, fonds et couches</h2>
@@ -338,7 +340,7 @@ nav{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid 
 <p>Affiche les parcelles du cadastre. En France, les chemins et routes publics sont en général <em>hors</em> parcelles (les espaces blancs entre les parcelles) ; un chemin qui passe <em>à l’intérieur</em> d’une parcelle est donc plus probablement privé. Visible surtout à partir du zoom 15.</p>
 <div class="tip"><b>Attention</b> C’est un indice, pas une preuve : le tracé du cadastre peut être décalé de plusieurs mètres par rapport au terrain, et il ne remplace ni la signalisation ni les arrêtés locaux.</div>
 <h3 id="le-clic-droit">Clic droit sur la carte</h3>
-<p>Voir le chapitre 1 : Street View, Google Maps, ajout d’un marqueur.</p>
+<p>Voir le chapitre 1 : Street View, Google Maps, ajout d’un POI.</p>
 <h2 id="10-règlements-particuliers">10. Règlements particuliers</h2>
 <div class="why"><b>Pourquoi</b> Par défaut, le lecteur applique le règlement FIM. Mais beaucoup d’épreuves (orientation, navigation, rallyes locaux) ont leurs propres pénalités : un point manqué coûte 10 points plutôt que 15 minutes, la distance parcourue compte, etc. Le <strong>règlement particulier</strong> permet à l’organisateur de les définir une fois, dans le générateur ; il est écrit dans le GPX, le lecteur le détecte, l’applique et le montre aux pilotes (nom, description, pénalités).</div>
 <h3 id="ouvrir-et-créer-un-profil">Ouvrir et créer un profil</h3>
@@ -378,7 +380,7 @@ nav{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid 
 <h3 id="exporter-le-gpx">Exporter le GPX</h3>
 <p><figure><img src="img/22_export_choix.jpg" alt="Le choix du contenu du GPX" loading="lazy"><figcaption>Le choix du contenu du GPX</figcaption></figure></p>
 <p>💾 <strong>Exporter GPX</strong> ouvre une fenêtre de choix, avec la liste du <strong>règlement particulier inclus</strong> (chapitre 10) :</p>
-<table><thead><tr><th>Choix</th><th>Contenu</th><th>À utiliser pour</th></tr></thead><tbody><tr><td>GPX Roadbook + Projet</td><td>Notes + waypoints + trace + projet complet embarqué (environ 170 Ko de plus). Le lecteur ignore le projet</td><td>Garder une version rééditable : en rouvrant ce GPX dans l’éditeur, on retrouve le roadbook et on peut le modifier</td></tr><tr><td>GPX Roadbook complet</td><td>Notes + waypoints + trace. Fichier léger</td><td>Donner le roadbook à un pilote ou le lire dans ton lecteur. Pas de reprise modifiable</td></tr><tr><td>GPX Mode Roadbook</td><td>Notes + waypoints, sans la trace</td><td>Un lecteur qui a déjà la trace par ailleurs</td></tr><tr><td>GPX Mode Trace</td><td>Trace + waypoints, sans les notes du roadbook. Très léger</td><td>Naviguer sur la trace avec ses points de passage, zones et carburant, sans les tulipes</td></tr><tr><td>GPX Mode Orientation</td><td>Waypoints seulement (les marqueurs de la carte ne sont pas inclus)</td><td>Une navigation à l’orientation : seuls les points à rejoindre comptent</td></tr></tbody></table>
+<table><thead><tr><th>Choix</th><th>Contenu</th><th>À utiliser pour</th></tr></thead><tbody><tr><td>GPX Roadbook + Projet</td><td>Notes + waypoints + trace + projet complet embarqué (environ 170 Ko de plus). Le lecteur ignore le projet</td><td>Garder une version rééditable : en rouvrant ce GPX dans l’éditeur, on retrouve le roadbook et on peut le modifier</td></tr><tr><td>GPX Roadbook complet</td><td>Notes + waypoints + trace. Fichier léger</td><td>Donner le roadbook à un pilote ou le lire dans ton lecteur. Pas de reprise modifiable</td></tr><tr><td>GPX Mode Roadbook</td><td>Notes + waypoints, sans la trace</td><td>Un lecteur qui a déjà la trace par ailleurs</td></tr><tr><td>GPX Mode Trace</td><td>Trace + waypoints, sans les notes du roadbook. Très léger</td><td>Naviguer sur la trace avec ses points de passage, zones et carburant, sans les tulipes</td></tr><tr><td>GPX Mode Orientation</td><td>Waypoints et POI de la carte, sans trace ni notes</td><td>Une navigation à l’orientation : seuls les points à rejoindre comptent</td></tr></tbody></table>
 <p>Le fichier est un GPX OpenRally v1.0.3 : tulipes et notes en images, distance, cap, danger, waypoints avec leurs rayons d’ouverture et de validation, zones DZ / FZ avec vitesse, carburant, DN en neutralisation (durée), temps limite, description du roadbook, règlement particulier et trace recalée. Les modes Trace et Orientation ne gardent que les points qui portent un waypoint, une zone ou du carburant, sans image de tulipe ni de note : essaie-les d’abord dans ton lecteur.</p>
 <div class="tip"><b>Attention</b> Exporte toujours une fois en « Roadbook + Projet » avant de distribuer la version légère : c’est la seule qui permet de retoucher le roadbook plus tard.</div>
 <h3 id="hors-standard">Ce que seul ton lecteur sait lire (hors standard)</h3>
