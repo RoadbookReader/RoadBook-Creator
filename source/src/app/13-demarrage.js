@@ -227,7 +227,7 @@ function snapDialog() {
 }
 /* ---- étape 3 : étapes, GPX multi-traces, marqueurs ---- */
 const MARK_ICONS = [['refuge', '🏠', 'Refuge'], ['water', '💧', 'Eau'], ['fuel', '⛽', 'Carburant'], ['food', '🍴', 'Repas'], ['bed', '⛺', 'Bivouac'],
-  ['danger', '⚠️', 'Danger'], ['photo', '📷', 'Photo'], ['parking', '🅿️', 'Parking'], ['view', '⛰️', 'Point de vue'], ['pin', '📍', 'Repère']];
+  ['danger', '⚠️', 'Danger'], ['photo', '📷', 'Photo'], ['parking', '🅿️', 'Parking'], ['view', '⛰️', 'Point de vue'], ['shop', '🛒', 'Magasin'], ['health', '⚕️', 'Santé'], ['wc', '🚻', 'Toilettes'], ['pin', '📍', 'Repère']];
 const anyLock = () => (S.stages || []).some(g => g.lock);
 let stagePick = false, markPick = false;
 function pickClick(latlng) {
@@ -397,7 +397,7 @@ function markForm(mk, isNew, cand) {
     <label style="display:block;margin-top:8px">Description <textarea id="mkDesc" rows="3" style="width:100%">${esc(mk.desc || '')}</textarea></label>`,
     [...(isNew ? [] : [{ label: 'Supprimer', onClick: () => { S.marks = S.marks.filter(x => x !== mk); renderMarks(); save(); } }]), 'sp', { label: 'Annuler' },
       { label: 'Enregistrer', cls: 'primary', onClick: () => {
-        mk.icon = m.querySelector('#mkIcon').value; mk.name = m.querySelector('#mkName').value.trim(); mk.desc = m.querySelector('#mkDesc').value.trim();
+        mk.icon = m.querySelector('#mkIcon').value; mk.name = m.querySelector('#mkName').value.trim(); mk.desc = m.querySelector('#mkDesc').value.trim(); delete mk.auto;      // modifié à la main : une nouvelle recherche automatique ne le remplace plus
         if (isNew) { mk.id = Date.now(); S.marks.push(mk); if (cand) candLayer.removeLayer(cand); }
         renderMarks(); save(); marksDialog(); } }]);
 }
@@ -423,7 +423,7 @@ function marksDialog() {
   const m = openModal('POI', `<div style="max-height:40vh;overflow:auto">${rows}</div>
     <label style="display:block;margin-top:10px"><input type="checkbox" id="mkExp" ${S.settings.marksExport !== false ? 'checked' : ''}> Les ajouter au GPX exporté</label>`,
     ['sp', ...(candLayer.getLayers().length ? [{ label: 'Masquer les résultats OSM', onClick: () => candLayer.clearLayers() }] : []),
-      { label: '🔎 Refuges, eau, carburant (zone visible)', onClick: searchOSMmarks }, { label: 'Ajouter sur la carte', onClick: () => { markPick = true; toast('Clique sur la carte pour placer le POI.', 'ok'); } }, { label: 'Fermer', cls: 'primary' }]);
+      { label: '🛣️ Le long de la trace…', onClick: poiTraceDialog }, { label: '🔎 Refuges, eau, carburant (zone visible)', onClick: searchOSMmarks }, { label: 'Ajouter sur la carte', onClick: () => { markPick = true; toast('Clique sur la carte pour placer le POI.', 'ok'); } }, { label: 'Fermer', cls: 'primary' }]);
   m.querySelector('#mkExp').onchange = e => { S.settings.marksExport = e.target.checked; save(); };
   m.querySelectorAll('.mkEd').forEach(el => el.onclick = () => { modalOpts = null; closeModal(); markForm(S.marks[+el.dataset.i], false); });
 }
