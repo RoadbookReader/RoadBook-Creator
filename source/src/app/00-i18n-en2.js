@@ -61,7 +61,7 @@ Object.assign(I18N_EN, {
 "GPX Roadbook complet": "GPX Full Roadbook",
 "GPX Mode Roadbook": "GPX Roadbook Mode",
 "GPX Mode Orientation": "GPX Orientation Mode",
-"Waypoints seulement.": "Waypoints only.",
+"Waypoints et POI, sans trace ni notes.": "Waypoints and POIs, without track or notes.",
 "Tu peux": "You can",
 "modifier cette trace": "edit this track",
 "© contributeurs OpenStreetMap": "© OpenStreetMap contributors",

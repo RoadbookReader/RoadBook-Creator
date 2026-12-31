@@ -42,7 +42,7 @@ async function gzipB64(txt) {      // texte -> gzip -> base64 (projet enregistr�
   let b = ''; for (let i = 0; i < buf.length; i += 0x8000) b += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
   return btoa(b);
 }
-/* mode : 'proj' = notes + WP + trace + projet · 'full' = notes + WP + trace · 'rb' = notes + WP · 'trace' = trace + WP (sans notes) · 'orient' = WP seulement */
+/* mode : 'proj' = notes + WP + trace + projet · 'full' = notes + WP + trace · 'rb' = notes + WP · 'trace' = trace + WP (sans notes) · 'orient' = WP + POI */
 async function buildGPX(onProg, mode, opts) {
   opts = opts || {};
   if (mode === true) mode = 'proj'; else if (!mode) mode = 'full';
@@ -96,7 +96,7 @@ async function buildGPX(onProg, mode, opts) {
     if (n.fuel) ex.push('<openrally:fuel/>');
     o.push(`  <wpt lat="${n.lat.toFixed(6)}" lon="${n.lon.toFixed(6)}">\n    <name>${i + 1}</name>\n    <desc>${xmlEsc((n.text || '').replace(/\n/g, ' / '))}</desc>\n    <extensions>\n      ${ex.join('\n      ')}\n    </extensions>\n  </wpt>`);
   }
-  if (S.settings.marksExport !== false && mode !== 'orient') for (const m of S.marks || []) {
+  if (S.settings.marksExport !== false) for (const m of S.marks || []) {
     const ic = MARK_ICONS.find(x => x[0] === m.icon) || MARK_ICONS[MARK_ICONS.length - 1];
     o.push(`  <wpt lat="${m.lat.toFixed(6)}" lon="${m.lon.toFixed(6)}">\n    <name>${xmlEsc(m.name || ic[2])}</name>${(m.desc || '').trim() ? `\n    <desc>${xmlEsc(m.desc.trim())}</desc>` : ''}\n    <sym>${xmlEsc(ic[2])}</sym>\n    <type>Marqueur</type>\n  </wpt>`);
   }
@@ -127,7 +127,7 @@ async function exportGPX() {
     opt('full', 'GPX Roadbook complet', 'Notes + waypoints + trace. Pour ton lecteur et pour les pilotes. Fichier léger.', 'Aucune possibilité de reprendre et modifier le roadbook.', true) +
     opt('rb', 'GPX Mode Roadbook', 'Notes + waypoints, sans la trace.', '', false) +
     opt('trace', 'GPX Mode Trace', 'Trace + waypoints, sans les notes du roadbook. Très léger.', '', false) +
-    opt('orient', 'GPX Mode Orientation', 'Waypoints seulement.', '', false) + rsel + (S.mt && mtInfo(S.trId) && mtInfo(S.trId).count > 1 ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="xMT" checked><span><b>${gpsOffT('Multitrace', 'Multitrace')} ⑂ « ${esc(MT.name)} »</b> : ${gpsOffT('exporter ses ' + mtInfo(S.trId).count + ' traces dans un seul GPX (une trace par branche)', 'export its ' + mtInfo(S.trId).count + ' tracks in a single GPX (one track per branch)')}</span></label>` : '') + (OTH.length ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="xAll"><span><b>${gpsOffT('Exporter toutes les traces', 'Export all tracks')}</b> (${OTH.length + 1}) ${gpsOffT('un GPX par trace dans un .zip : tu choisis le mode et le règlement de chaque trace à l’étape suivante', 'one GPX per track in a .zip: you choose each track’s mode and regulations in the next step')}</span></label>` : '') + '<div class="xns" id="xNs" style="display:none"></div>',
+    opt('orient', 'GPX Mode Orientation', 'Waypoints et POI, sans trace ni notes.', '', false) + rsel + (S.mt && mtInfo(S.trId) && mtInfo(S.trId).count > 1 ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="xMT" checked><span><b>${gpsOffT('Multitrace', 'Multitrace')} ⑂ « ${esc(MT.name)} »</b> : ${gpsOffT('exporter ses ' + mtInfo(S.trId).count + ' traces dans un seul GPX (une trace par branche)', 'export its ' + mtInfo(S.trId).count + ' tracks in a single GPX (one track per branch)')}</span></label>` : '') + (OTH.length ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="xAll"><span><b>${gpsOffT('Exporter toutes les traces', 'Export all tracks')}</b> (${OTH.length + 1}) ${gpsOffT('un GPX par trace dans un .zip : tu choisis le mode et le règlement de chaque trace à l’étape suivante', 'one GPX per track in a .zip: you choose each track’s mode and regulations in the next step')}</span></label>` : '') + '<div class="xns" id="xNs" style="display:none"></div>',
     [{ label: 'Annuler' }, { label: 'Exporter', cls: 'primary', onClick: mm => { const rid = (mm.querySelector('#xReg') || {}).value || ''; try { localStorage.setItem('rbgen.regExp', rid); } catch (_) { } const md = (mm.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rg = rall.find(p => p.id === rid) || null; if (mm.querySelector('#xAll') && mm.querySelector('#xAll').checked) setTimeout(() => batchDialog(md, rid), 50); else if (mm.querySelector('#xMT') && mm.querySelector('#xMT').checked) runExportMulti(md, { reg: rg }); else runExport(md, { reg: rg }); } }], { noEsc: false });
   const nsDraw = () => {          // ce que le GPX contiendra et que seul ton lecteur sait lire (hors OpenRally GPX standard)
     const mode = (m.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rid = (m.querySelector('#xReg') || {}).value || '', l = [];
@@ -151,7 +151,7 @@ async function runExport(mode, opts) {
     const gpx = await buildGPX((i, n) => { const b = m.querySelector('#pBar'); if (b) b.style.width = Math.round(100 * i / n) + '%'; }, mode, opts);
     closeModal();
     download(fileName('.gpx'), gpx, 'application/gpx+xml');
-    toast(mode === 'proj' ? 'GPX exporté avec le projet : rouvre-le ici pour modifier le roadbook.' : mode === 'trace' ? 'GPX exporté : trace et waypoints, sans les notes.' : mode === 'orient' ? 'GPX exporté : waypoints seulement.' : mode === 'rb' ? 'GPX exporté : notes et waypoints, sans la trace.' : 'GPX OpenRally exporté : ouvre-le dans ton lecteur de roadbook.', 'ok');
+    toast(mode === 'proj' ? 'GPX exporté avec le projet : rouvre-le ici pour modifier le roadbook.' : mode === 'trace' ? 'GPX exporté : trace et waypoints, sans les notes.' : mode === 'orient' ? 'GPX exporté : waypoints et POI, sans trace ni notes.' : mode === 'rb' ? 'GPX exporté : notes et waypoints, sans la trace.' : 'GPX OpenRally exporté : ouvre-le dans ton lecteur de roadbook.', 'ok');
   } catch (e) { closeModal(); console.error(e); openModal('Export impossible', esc(e.message || e), [{ label: 'OK', cls: 'primary' }]); }
 }
 function printRB() {

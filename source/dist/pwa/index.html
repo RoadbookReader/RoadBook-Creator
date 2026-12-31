@@ -1086,7 +1086,7 @@ body.dragNote .leaflet-tooltip{display:none}
   <header>
     <div class="brand">
       <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="7" fill="#e39b2d"/><circle cx="20" cy="31" r="3.4" fill="#1b1a17"/><path d="M20 31 V18 L29 11" stroke="#1b1a17" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24.6 8.2 L32.6 8.2 L30.4 15.6 Z" fill="#1b1a17"/><path d="M20 18 L10 12" stroke="#1b1a17" stroke-width="2" fill="none"/></svg>
-      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261231.1001</small></div>
+      <div>Roadbook<small>Générateur automatique · OSM</small><small class="vtag">v0.261231.1010</small></div>
     </div>
     <input id="rbName" type="text" value="Mon roadbook" title="Nom du roadbook" aria-label="Nom du roadbook">
     <div class="tools">
@@ -1130,7 +1130,7 @@ body.dragNote .leaflet-tooltip{display:none}
             <button data-act="help">❓ Aide</button>
             <button data-act="manual">📖 Manuel d'utilisation</button>
           </div>
-          <div class="ver">Version v0.261231.1001</div>
+          <div class="ver">Version v0.261231.1010</div>
         </div>
       </div>
     </div>
@@ -2560,7 +2560,7 @@ const I18N_EN = {
 "Export GPX OpenRally": "OpenRally GPX export",
 "GPX exporté avec le projet : rouvre-le ici pour modifier le roadbook.": "GPX exported with the project: reopen it here to edit the roadbook.",
 "GPX exporté : trace et waypoints, sans les notes.": "GPX exported: track and waypoints, without the notes.",
-"GPX exporté : waypoints seulement.": "GPX exported: waypoints only.",
+"GPX exporté : waypoints et POI, sans trace ni notes.": "GPX exported: waypoints and POIs, without track or notes.",
 "GPX exporté : notes et waypoints, sans la trace.": "GPX exported: notes and waypoints, without the track.",
 "GPX OpenRally exporté : ouvre-le dans ton lecteur de roadbook.": "OpenRally GPX exported: open it in your roadbook reader.",
 "Export impossible": "Export impossible",
@@ -2830,7 +2830,7 @@ Object.assign(I18N_EN, {
 "GPX Roadbook complet": "GPX Full Roadbook",
 "GPX Mode Roadbook": "GPX Roadbook Mode",
 "GPX Mode Orientation": "GPX Orientation Mode",
-"Waypoints seulement.": "Waypoints only.",
+"Waypoints et POI, sans trace ni notes.": "Waypoints and POIs, without track or notes.",
 "Tu peux": "You can",
 "modifier cette trace": "edit this track",
 "© contributeurs OpenStreetMap": "© OpenStreetMap contributors",
@@ -7478,7 +7478,7 @@ async function gzipB64(txt) {      // texte -> gzip -> base64 (projet enregistr�
   let b = ''; for (let i = 0; i < buf.length; i += 0x8000) b += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
   return btoa(b);
 }
-/* mode : 'proj' = notes + WP + trace + projet · 'full' = notes + WP + trace · 'rb' = notes + WP · 'trace' = trace + WP (sans notes) · 'orient' = WP seulement */
+/* mode : 'proj' = notes + WP + trace + projet · 'full' = notes + WP + trace · 'rb' = notes + WP · 'trace' = trace + WP (sans notes) · 'orient' = WP + POI */
 async function buildGPX(onProg, mode, opts) {
   opts = opts || {};
   if (mode === true) mode = 'proj'; else if (!mode) mode = 'full';
@@ -7532,7 +7532,7 @@ async function buildGPX(onProg, mode, opts) {
     if (n.fuel) ex.push('<openrally:fuel/>');
     o.push(`  <wpt lat="${n.lat.toFixed(6)}" lon="${n.lon.toFixed(6)}">\n    <name>${i + 1}</name>\n    <desc>${xmlEsc((n.text || '').replace(/\n/g, ' / '))}</desc>\n    <extensions>\n      ${ex.join('\n      ')}\n    </extensions>\n  </wpt>`);
   }
-  if (S.settings.marksExport !== false && mode !== 'orient') for (const m of S.marks || []) {
+  if (S.settings.marksExport !== false) for (const m of S.marks || []) {
     const ic = MARK_ICONS.find(x => x[0] === m.icon) || MARK_ICONS[MARK_ICONS.length - 1];
     o.push(`  <wpt lat="${m.lat.toFixed(6)}" lon="${m.lon.toFixed(6)}">\n    <name>${xmlEsc(m.name || ic[2])}</name>${(m.desc || '').trim() ? `\n    <desc>${xmlEsc(m.desc.trim())}</desc>` : ''}\n    <sym>${xmlEsc(ic[2])}</sym>\n    <type>Marqueur</type>\n  </wpt>`);
   }
@@ -7563,7 +7563,7 @@ async function exportGPX() {
     opt('full', 'GPX Roadbook complet', 'Notes + waypoints + trace. Pour ton lecteur et pour les pilotes. Fichier léger.', 'Aucune possibilité de reprendre et modifier le roadbook.', true) +
     opt('rb', 'GPX Mode Roadbook', 'Notes + waypoints, sans la trace.', '', false) +
     opt('trace', 'GPX Mode Trace', 'Trace + waypoints, sans les notes du roadbook. Très léger.', '', false) +
-    opt('orient', 'GPX Mode Orientation', 'Waypoints seulement.', '', false) + rsel + (S.mt && mtInfo(S.trId) && mtInfo(S.trId).count > 1 ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="xMT" checked><span><b>${gpsOffT('Multitrace', 'Multitrace')} ⑂ « ${esc(MT.name)} »</b> : ${gpsOffT('exporter ses ' + mtInfo(S.trId).count + ' traces dans un seul GPX (une trace par branche)', 'export its ' + mtInfo(S.trId).count + ' tracks in a single GPX (one track per branch)')}</span></label>` : '') + (OTH.length ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="xAll"><span><b>${gpsOffT('Exporter toutes les traces', 'Export all tracks')}</b> (${OTH.length + 1}) ${gpsOffT('un GPX par trace dans un .zip : tu choisis le mode et le règlement de chaque trace à l’étape suivante', 'one GPX per track in a .zip: you choose each track’s mode and regulations in the next step')}</span></label>` : '') + '<div class="xns" id="xNs" style="display:none"></div>',
+    opt('orient', 'GPX Mode Orientation', 'Waypoints et POI, sans trace ni notes.', '', false) + rsel + (S.mt && mtInfo(S.trId) && mtInfo(S.trId).count > 1 ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="xMT" checked><span><b>${gpsOffT('Multitrace', 'Multitrace')} ⑂ « ${esc(MT.name)} »</b> : ${gpsOffT('exporter ses ' + mtInfo(S.trId).count + ' traces dans un seul GPX (une trace par branche)', 'export its ' + mtInfo(S.trId).count + ' tracks in a single GPX (one track per branch)')}</span></label>` : '') + (OTH.length ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="xAll"><span><b>${gpsOffT('Exporter toutes les traces', 'Export all tracks')}</b> (${OTH.length + 1}) ${gpsOffT('un GPX par trace dans un .zip : tu choisis le mode et le règlement de chaque trace à l’étape suivante', 'one GPX per track in a .zip: you choose each track’s mode and regulations in the next step')}</span></label>` : '') + '<div class="xns" id="xNs" style="display:none"></div>',
     [{ label: 'Annuler' }, { label: 'Exporter', cls: 'primary', onClick: mm => { const rid = (mm.querySelector('#xReg') || {}).value || ''; try { localStorage.setItem('rbgen.regExp', rid); } catch (_) { } const md = (mm.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rg = rall.find(p => p.id === rid) || null; if (mm.querySelector('#xAll') && mm.querySelector('#xAll').checked) setTimeout(() => batchDialog(md, rid), 50); else if (mm.querySelector('#xMT') && mm.querySelector('#xMT').checked) runExportMulti(md, { reg: rg }); else runExport(md, { reg: rg }); } }], { noEsc: false });
   const nsDraw = () => {          // ce que le GPX contiendra et que seul ton lecteur sait lire (hors OpenRally GPX standard)
     const mode = (m.querySelector('input[name=xgpx]:checked') || {}).value || 'full', rid = (m.querySelector('#xReg') || {}).value || '', l = [];
@@ -7587,7 +7587,7 @@ async function runExport(mode, opts) {
     const gpx = await buildGPX((i, n) => { const b = m.querySelector('#pBar'); if (b) b.style.width = Math.round(100 * i / n) + '%'; }, mode, opts);
     closeModal();
     download(fileName('.gpx'), gpx, 'application/gpx+xml');
-    toast(mode === 'proj' ? 'GPX exporté avec le projet : rouvre-le ici pour modifier le roadbook.' : mode === 'trace' ? 'GPX exporté : trace et waypoints, sans les notes.' : mode === 'orient' ? 'GPX exporté : waypoints seulement.' : mode === 'rb' ? 'GPX exporté : notes et waypoints, sans la trace.' : 'GPX OpenRally exporté : ouvre-le dans ton lecteur de roadbook.', 'ok');
+    toast(mode === 'proj' ? 'GPX exporté avec le projet : rouvre-le ici pour modifier le roadbook.' : mode === 'trace' ? 'GPX exporté : trace et waypoints, sans les notes.' : mode === 'orient' ? 'GPX exporté : waypoints et POI, sans trace ni notes.' : mode === 'rb' ? 'GPX exporté : notes et waypoints, sans la trace.' : 'GPX OpenRally exporté : ouvre-le dans ton lecteur de roadbook.', 'ok');
   } catch (e) { closeModal(); console.error(e); openModal('Export impossible', esc(e.message || e), [{ label: 'OK', cls: 'primary' }]); }
 }
 function printRB() {

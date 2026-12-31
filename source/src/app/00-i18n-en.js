@@ -493,7 +493,7 @@ const I18N_EN = {
 "Export GPX OpenRally": "OpenRally GPX export",
 "GPX exporté avec le projet : rouvre-le ici pour modifier le roadbook.": "GPX exported with the project: reopen it here to edit the roadbook.",
 "GPX exporté : trace et waypoints, sans les notes.": "GPX exported: track and waypoints, without the notes.",
-"GPX exporté : waypoints seulement.": "GPX exported: waypoints only.",
+"GPX exporté : waypoints et POI, sans trace ni notes.": "GPX exported: waypoints and POIs, without track or notes.",
 "GPX exporté : notes et waypoints, sans la trace.": "GPX exported: notes and waypoints, without the track.",
 "GPX OpenRally exporté : ouvre-le dans ton lecteur de roadbook.": "OpenRally GPX exported: open it in your roadbook reader.",
 "Export impossible": "Export impossible",
